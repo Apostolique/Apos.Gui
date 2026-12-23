@@ -12,6 +12,8 @@ namespace Apos.Gui {
         public Interaction Interaction { get; } = new();
         /// <summary>True on the frame the radio button is clicked.</summary>
         public bool Clicked => Interaction.Clicked;
+        /// <summary>True on the frame this radio button gets picked.</summary>
+        public bool Changed { get; protected set; }
         /// <summary>Whether this radio button holds its group's selected value.</summary>
         public bool IsChecked { get; set; }
         /// <inheritdoc/>
@@ -96,6 +98,7 @@ namespace Apos.Gui {
             RadioButton a = IMGUI.Put(id, isAbsoluteId, file, id => new RadioButton(id));
             a.Text = text;
             a.FontSize = fontSize;
+            a.Changed = a.Clicked && selected != value;
             if (a.Clicked) {
                 selected = value;
             }

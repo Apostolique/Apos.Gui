@@ -16,8 +16,10 @@ namespace Apos.Gui {
 
         /// <summary>The current value, from <see cref="Min"/> to <see cref="Max"/>.</summary>
         public float Value { get; set; }
+        /// <summary>True on the frame the player changed the value.</summary>
+        public bool Changed => _synced.Changed;
         /// <summary>Where the value sits between Min and Max, from 0 to 1.</summary>
-        public float Percent => Max == Min ? 0f : (Value - Min) / (Max - Min);
+        public float Percent => Max == Min ? 0f : MathHelper.Clamp((Value - Min) / (Max - Min), 0f, 1f);
         /// <summary>The value at the left end.</summary>
         public float Min { get; set; }
         /// <summary>The value at the right end.</summary>
@@ -111,6 +113,8 @@ namespace Apos.Gui {
             Value = MathHelper.Clamp(Value + direction * Step!.Value, Min, Max);
         }
 
+        /// <summary>Keeps the value and your variable the same.</summary>
+        protected SyncedValue<float> _synced;
         /// <summary>Backs <see cref="Step"/>. Null when no step was set.</summary>
         protected float? _step;
 
@@ -125,14 +129,10 @@ namespace Apos.Gui {
         public static Slider Put(ref float value, float min, float max, float? step = null, [CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") {
             float initial = value;
             Slider a = IMGUI.Put(id, isAbsoluteId, file, id => new Slider(id, initial, min, max, step));
-            if (a.IsFocused) {
-                value = a.Value;
-            } else {
-                a.Value = value;
-                a.Min = min;
-                a.Max = max;
-                a.Step = step;
-            }
+            a.Value = a._synced.Sync(ref value, a.Value, a.IsFocused);
+            a.Min = min;
+            a.Max = max;
+            a.Step = step;
 
             return a;
         }

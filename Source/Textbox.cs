@@ -35,6 +35,8 @@ namespace Apos.Gui {
                 }
             }
         }
+        /// <summary>True on the frame the player changed the text.</summary>
+        public bool Changed => _synced.Changed;
         /// <summary>Size of the text.</summary>
         public int FontSize {
             get => _fontSize;
@@ -358,6 +360,8 @@ namespace Apos.Gui {
             return i;
         }
 
+        /// <summary>Keeps the text and your variable the same.</summary>
+        protected SyncedValue<string> _synced;
         /// <summary>Backs <see cref="Text"/>.</summary>
         protected string _text = "";
         /// <summary>Backs <see cref="FontSize"/>.</summary>
@@ -386,7 +390,7 @@ namespace Apos.Gui {
         protected bool _touchPress;
 
         /// <summary>Editable text.</summary>
-        /// <param name="text">Your text. Changes while the textbox has focus, and when the on-screen keyboard gives text back.</param>
+        /// <param name="text">Your text. Changes when the player types, and when the on-screen keyboard gives text back.</param>
         /// <param name="fontSize">Size of the text.</param>
         /// <param name="color">Color of the text. Null uses <see cref="Theme.Text"/>.</param>
         /// <param name="id">Usually the caller's line number.</param>
@@ -397,10 +401,12 @@ namespace Apos.Gui {
 
             string initial = text;
             Textbox a = IMGUI.Put(id, isAbsoluteId, file, id => new Textbox(id, initial, fontSize, c));
-            if (a.TakeKeyboardText() || a.IsFocused) {
-                text = a.Text;
-            } else {
-                a.Text = text;
+            a.TakeKeyboardText();
+            // Null shows as an empty string. It stays null until the player types.
+            string synced = initial ?? "";
+            a.Text = a._synced.Sync(ref synced, a.Text, a.IsFocused);
+            if (synced != (initial ?? "")) {
+                text = synced;
             }
             a.Color = c;
             a.FontSize = fontSize;

@@ -15,24 +15,23 @@ A component is a class that extends `Component`, with a `Put` method that your U
 ```csharp
 public class Knob(long id) : Component(id) {
     public float Value { get; set; }
+    public bool Changed => _synced.Changed;
     public Interaction Interaction { get; } = new();
     public override bool IsFocusable { get; set; } = true;
 
     public static Knob Put(ref float value, [CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") {
         Knob k = IMGUI.Put(id, isAbsoluteId, file, id => new Knob(id));
-        if (k.IsFocused) {
-            value = k.Value;
-        } else {
-            k.Value = value;
-        }
+        k.Value = k._synced.Sync(ref value, k.Value, k.IsFocused);
         return k;
     }
+
+    private SyncedValue<float> _synced;
 }
 ```
 
 `IMGUI.Put` finds the knob from last frame, or creates it with the function you give it the first time, then adds it to the current parent. Forward `id`, `isAbsoluteId` and `file` as they are. [Identity](../identity/README.md) explains what they do.
 
-The `ref` value follows the same rule as the built-in components. While the knob has focus it owns the value, otherwise it copies yours.
+`SyncedValue` gives the `ref` value the same rule as the built-in components, where whichever changed last wins. Store what `Sync` returns as is. If `Value` clamped it, the difference would count as a change from the player.
 
 ## Input
 

@@ -10,10 +10,9 @@ namespace GameProject {
     /// </summary>
     public class Knob(long id) : Component(id) {
         /// <summary>From 0 to 1.</summary>
-        public float Value {
-            get => _value;
-            set => _value = MathHelper.Clamp(value, 0f, 1f);
-        }
+        public float Value { get; set; }
+        /// <summary>True on the frame the player turned it.</summary>
+        public bool Changed => _synced.Changed;
         /// <summary>Hover, press, drag and focus, from the mouse, touch or a gamepad.</summary>
         public Interaction Interaction { get; } = new();
         public override bool IsFocusable { get; set; } = true;
@@ -23,12 +22,12 @@ namespace GameProject {
 
             if (Interaction.Pressed && Interaction.Source != InteractionSource.Button) {
                 // Dragging up turns it right. 200 UI units go from one end to the other.
-                Value -= Interaction.Delta.Y / 200f;
+                Turn(-Interaction.Delta.Y / 200f);
             }
             // Checked while focused so that left and right turn the knob instead of moving the focus.
             if (IsFocused) {
-                if (Root.Bindings.MoveLeft.Pressed()) Value -= 0.05f;
-                if (Root.Bindings.MoveRight.Pressed()) Value += 0.05f;
+                if (Root.Bindings.MoveLeft.Pressed()) Turn(-0.05f);
+                if (Root.Bindings.MoveRight.Pressed()) Turn(0.05f);
             }
         }
 
@@ -53,17 +52,17 @@ namespace GameProject {
             GuiHelper.ShapeBatch.FillLine(center, tip, 3f, Theme.Accent);
         }
 
-        private float _value;
+        private void Turn(float amount) {
+            Value = MathHelper.Clamp(Value + amount, 0f, 1f);
+        }
+
+        private SyncedValue<float> _synced;
 
         /// <param name="value">From 0 to 1. Changes when the knob turns.</param>
         public static Knob Put(ref float value, [CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") {
             Knob k = IMGUI.Put(id, isAbsoluteId, file, id => new Knob(id));
-            // While it has focus the knob owns the value, otherwise the game does.
-            if (k.IsFocused) {
-                value = k.Value;
-            } else {
-                k.Value = value;
-            }
+            // Whichever changed last wins, the knob or the game's variable.
+            k.Value = k._synced.Sync(ref value, k.Value, k.IsFocused);
             return k;
         }
     }

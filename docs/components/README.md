@@ -2,7 +2,20 @@
 
 This guide lists the components that come with Apos.Gui. Containers that arrange other components are in [Layout](../layout/README.md).
 
-Components that edit a value take it by `ref`. While the component has focus it owns the value and writes it back to your variable. The rest of the time it copies your variable, so you can change it from your own code whenever you want.
+Components that edit a value take it by `ref`. Whichever changed last wins: when the player changes the component it writes to your variable, and when your code changes the variable the component shows it.
+
+`Changed` is true on the frame the player changed the value:
+
+```csharp
+if (Slider.Put(ref _volume, 0f, 1f).Changed) ApplyVolume();
+```
+
+Your code can round or refuse what the player enters. The component keeps its own value until it loses focus, so small steps still add up and half typed text like "-" stays in the textbox:
+
+```csharp
+string text = _count.ToString();
+if (Textbox.Put(ref text).Changed && int.TryParse(text, out int count)) _count = count;
+```
 
 ## Label
 

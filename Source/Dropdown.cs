@@ -12,6 +12,8 @@ namespace Apos.Gui {
         public Interaction Interaction { get; } = new();
         /// <summary>True on the frame the dropdown is clicked.</summary>
         public bool Clicked => Interaction.Clicked;
+        /// <summary>True on the frame a different option is picked.</summary>
+        public bool Changed { get; protected set; }
         /// <inheritdoc/>
         public override bool IsFocusable { get; set; } = true;
         /// <summary>Whether the popup with the options is showing.</summary>
@@ -80,6 +82,7 @@ namespace Apos.Gui {
             Dropdown d = IMGUI.Push(id, isAbsoluteId, file, id => new Dropdown(id), 1);
             Label.Put(selected >= 0 && selected < options.Count ? options[selected] : "", fontSize);
 
+            d.Changed = false;
             if (d.Clicked) {
                 d.IsOpen = !d.IsOpen;
                 d._focusSelected = d.IsOpen;
@@ -98,6 +101,7 @@ namespace Apos.Gui {
                         d._focusSelected = false;
                     }
                     if (b.Clicked) {
+                        d.Changed = selected != i;
                         selected = i;
                         open = false;
                     }

@@ -12,6 +12,8 @@ namespace Apos.Gui {
         public bool Clicked => Interaction.Clicked;
         /// <summary>Whether the box is checked. Clicking flips it.</summary>
         public bool IsChecked { get; set; } = isChecked;
+        /// <summary>True on the frame the player toggled it.</summary>
+        public bool Changed => _synced.Changed;
         /// <inheritdoc/>
         public override bool IsFocusable { get; set; } = true;
         /// <summary>Drawn next to the box. Pressing it works the same as pressing the box. Empty shows only the box.</summary>
@@ -83,6 +85,8 @@ namespace Apos.Gui {
         protected const float BoxSize = 30f;
         /// <summary>Space between the box and the text, in UI units.</summary>
         protected const float TextGap = 10f;
+        /// <summary>Keeps the value and your variable the same.</summary>
+        protected SyncedValue<bool> _synced;
 
         /// <summary>A checkbox without text.</summary>
         /// <param name="isChecked">Your checked state. Changes when the checkbox is clicked.</param>
@@ -98,11 +102,7 @@ namespace Apos.Gui {
             Checkbox a = IMGUI.Put(id, isAbsoluteId, file, id => new Checkbox(id, initial));
             a.Text = text;
             a.FontSize = fontSize;
-            if (a.IsFocused) {
-                isChecked = a.IsChecked;
-            } else {
-                a.IsChecked = isChecked;
-            }
+            a.IsChecked = a._synced.Sync(ref isChecked, a.IsChecked, a.IsFocused);
 
             return a;
         }

@@ -9,13 +9,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - XML docs for the whole public API
+- Changed on sliders, checkboxes, textboxes, dropdowns and radio buttons, true on the frame the player changes the value
+- SyncedValue, which gives custom components the same rule for ref values as the built-in ones
 - Dock.Fill, which stretches the child to the whole dock
 - IMGUI.ConsumeUntilReleased, which keeps the rest of a press from reaching your game
+
+### Changed
+
+- A focused slider, checkbox or textbox shows the new value when your code changes it
+- A focused slider updates its min, max and step
 
 ### Fixed
 
 - Giving focus to a component on the frame it first shows up scrolls to it
 - The release of the key that closes a popup or a floating window reaching your game
+- The thumb of a slider leaving its track when the value is out of range
 
 ## [3.1.0] - 2026-10-26
 
