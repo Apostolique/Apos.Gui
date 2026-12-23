@@ -357,6 +357,31 @@ namespace Apos.Gui.Tests {
             Frame(build);
         }
 
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        public void GrabbingFocusScrollsToTheComponent(int frame) {
+            var buttons = new Button[30];
+            Vertical list = null!;
+            void Build() {
+                Dock.Put(0f, 0f, 300f, 200f);
+                list = Vertical.Push();
+                for (int i = 0; i < buttons.Length; i++) {
+                    buttons[i] = Button.Put($"Item {i}", id: i);
+                }
+                Vertical.Pop();
+            }
+
+            for (int i = 0; i < 100; i++) {
+                bool grab = i == frame;
+                Frame(() => { Build(); if (grab) _ui.GrabFocus(buttons[^1]); });
+            }
+
+            Assert.True(buttons[^1].IsFocused);
+            Assert.True(list.OffsetY < 0f);
+            Assert.InRange(buttons[^1].Bottom, 0f, list.Bottom + 0.5f);
+        }
+
         private void Frame(Action build) {
             _time += TimeSpan.FromMilliseconds(16);
             var gameTime = new GameTime(_time, TimeSpan.FromMilliseconds(16));

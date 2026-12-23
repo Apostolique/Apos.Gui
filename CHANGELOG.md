@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - XML docs for the whole public API
 
+### Fixed
+
+- Giving focus to a component on the frame it first shows up scrolls to it
+
 ## [3.1.0] - 2026-10-26
 
 ### Added

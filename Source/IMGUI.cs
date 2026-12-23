@@ -171,6 +171,12 @@ namespace Apos.Gui {
                 if (!_layoutAgain) break;
             }
 
+            // A component that got focus on its first frame didn't have a position until now.
+            if (_reveal is IComponent reveal) {
+                _reveal = null;
+                if (Focused == reveal) reveal.SendToTop();
+            }
+
             GuiHelper.CurrentIMGUI = previous;
         }
         /// <summary>
@@ -296,6 +302,7 @@ namespace Apos.Gui {
             } else if (Focus != c.Id) {
                 Focus = c.Id;
                 c.SendToTop();
+                _reveal = c;
             }
         }
         /// <summary>
@@ -534,6 +541,8 @@ namespace Apos.Gui {
             }
         }
         private long? _focus;
+        /// <summary>Got focus since the last layout. Its parents scroll to it once it has a position.</summary>
+        private IComponent? _reveal;
         private IParent _currentParent;
         private int _maxChildren = 0;
         private int _childrenCount = 0;
