@@ -89,6 +89,13 @@ namespace Apos.Gui {
         /// </summary>
         /// <param name="gameTime">Current gametime.</param>
         public override void UpdateInput(GameTime gameTime) {
+            for (int i = _untilReleased.Count - 1; i >= 0; i--) {
+                ICondition c = _untilReleased[i];
+                bool isHeld = c.Held(false);
+                c.Consume();
+                if (!isHeld) _untilReleased.RemoveAt(i);
+            }
+
             // A drag keeps the pointer, so what it moves over doesn't light up.
             if (MouseCapture != null) {
                 Track.MouseCondition.Consume(MouseSensor.Pointer);
@@ -303,6 +310,17 @@ namespace Apos.Gui {
                 Focus = c.Id;
                 c.SendToTop();
                 _reveal = c;
+            }
+        }
+        /// <summary>
+        /// Keeps consuming a condition until it's released, release included. For a component that goes away when it's pressed,
+        /// so that the rest of the press doesn't reach your game.
+        /// </summary>
+        /// <param name="condition">A condition that was pressed this frame.</param>
+        public void ConsumeUntilReleased(ICondition condition) {
+            condition.Consume();
+            if (!_untilReleased.Contains(condition)) {
+                _untilReleased.Add(condition);
             }
         }
         /// <summary>
@@ -550,6 +568,7 @@ namespace Apos.Gui {
 
         private float _scale = 1f;
         private readonly List<Action<GameTime>> _onTop = [];
+        private readonly List<ICondition> _untilReleased = [];
         private bool _layoutAgain;
         private const int MaxLayoutPasses = 3;
         private IMGUI? _previous;

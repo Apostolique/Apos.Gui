@@ -382,6 +382,44 @@ namespace Apos.Gui.Tests {
             Assert.InRange(buttons[^1].Bottom, 0f, list.Bottom + 0.5f);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ClosingWithBackKeepsTheWholePress(bool isWindow) {
+            bool open = true;
+            bool leaked = false;
+            void Build() {
+                if (open && isWindow) {
+                    FloatingWindow.Push(ref open, "Bag");
+                    Button b = Button.Put("Yes");
+                    FloatingWindow.Pop();
+                    _ui.GrabFocus(b);
+                } else if (open) {
+                    Popup.Push(ref open);
+                    Button.Put("Yes");
+                    Popup.Pop();
+                }
+                ICondition back = _ui.Bindings.Back;
+                leaked |= back.Pressed(false) || back.Held(false) || back.Released(false);
+            }
+
+            Frame(Build);
+            Frame(Build);
+            _input.Keyboard = new KeyboardState(Keys.Escape);
+            Frame(Build);
+            Frame(Build);
+            Frame(Build);
+            Assert.False(open);
+            _input.Keyboard = new KeyboardState();
+            Frame(Build);
+            Frame(Build);
+            Assert.False(leaked);
+
+            _input.Keyboard = new KeyboardState(Keys.Escape);
+            Frame(Build);
+            Assert.True(leaked);
+        }
+
         private void Frame(Action build) {
             _time += TimeSpan.FromMilliseconds(16);
             var gameTime = new GameTime(_time, TimeSpan.FromMilliseconds(16));

@@ -51,6 +51,7 @@ namespace Apos.Gui {
             IMGUI ui = Root;
             Bindings bindings = ui.Bindings;
             if (bindings.Back.Pressed()) {
+                ui.ConsumeUntilReleased(bindings.Back);
                 _dismissed = true;
             }
             if (!bindings.UsesPointer) {

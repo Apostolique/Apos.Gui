@@ -9,10 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - XML docs for the whole public API
+- IMGUI.ConsumeUntilReleased, which keeps the rest of a press from reaching your game
 
 ### Fixed
 
 - Giving focus to a component on the frame it first shows up scrolls to it
+- The release of the key that closes a popup or a floating window reaching your game
 
 ## [3.1.0] - 2026-10-26
 

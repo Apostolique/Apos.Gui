@@ -54,6 +54,8 @@ public override void UpdateInput(GameTime gameTime) {
 
 Components get `UpdateInput` from the top of the draw order down, so the one drawn on top gets the mouse first. Reading the UI's `Bindings` through `Root` keeps your component working in [split screen](../input/README.md#split-screen). Consuming `MoveLeft` and `MoveRight` here is what stops them from also moving the focus.
 
+A press only gets consumed for the current frame. If your component goes away when something is pressed, `Root.ConsumeUntilReleased(Root.Bindings.Back)` keeps the rest of that press from reaching your game.
+
 ## Size and drawing
 
 `UpdatePrefSize` says how big the component would like to be. The parent then sets `X`, `Y`, `Width` and `Height`, which might not be what it asked for.

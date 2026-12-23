@@ -69,7 +69,11 @@ namespace Apos.Gui {
 
             if (HasCloseButton) {
                 CloseInteraction.UpdateInput(this, CloseButton);
-                if (CloseInteraction.Clicked || HasFocusInside() && Root.Bindings.Back.Pressed()) {
+                bool isBack = HasFocusInside() && Root.Bindings.Back.Pressed();
+                if (isBack) {
+                    Root.ConsumeUntilReleased(Root.Bindings.Back);
+                }
+                if (CloseInteraction.Clicked || isBack) {
                     _closedFrame = Root.CurrentFrame;
                 }
             }
