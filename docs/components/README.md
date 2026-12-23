@@ -10,11 +10,20 @@ Components that edit a value take it by `ref`. Whichever changed last wins: when
 if (Slider.Put(ref _volume, 0f, 1f).Changed) ApplyVolume();
 ```
 
-Your code can round or refuse what the player enters. The component keeps its own value until it loses focus, so small steps still add up and half typed text like "-" stays in the textbox:
+Your code can round or refuse what the player enters. The component keeps its own value until it loses focus or your code sets another one, so small steps still add up and half typed text like "-" stays in the textbox:
 
 ```csharp
 string text = _count.ToString();
 if (Textbox.Put(ref text).Changed && int.TryParse(text, out int count)) _count = count;
+```
+
+A value that changes by itself, like the position of something that's moving, replaces what the player is typing. Leave the text alone while the textbox has focus:
+
+```csharp
+if (!_isEditing) _text = _x.ToString();
+Textbox t = Textbox.Put(ref _text);
+if (t.Changed && float.TryParse(_text, out float x)) _x = x;
+_isEditing = t.IsFocused;
 ```
 
 ## Label

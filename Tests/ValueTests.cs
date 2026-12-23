@@ -130,6 +130,34 @@ namespace Apos.Gui.Tests {
         }
 
         [Fact]
+        public void AMovingValueLeavesTheTypingAlone() {
+            float position = 0f;
+            string text = "";
+            bool isEditing = false;
+            Textbox t = null!;
+            void Build() {
+                position += 1f;
+                if (!isEditing) text = position.ToString();
+                t = Textbox.Put(ref text);
+                if (t.Changed && float.TryParse(text, out float x)) position = x;
+                isEditing = t.IsFocused;
+            }
+            Focus(Build, () => t);
+            t.Select(0, t.Text.Length);
+            Type(Build, "5");
+            Type(Build, "0");
+            Type(Build, "0");
+            Frame(Build);
+            Assert.Equal("500", t.Text);
+            Assert.InRange(position, 500f, 510f);
+
+            _ui.GrabFocus(null);
+            Frame(Build);
+            Frame(Build);
+            Assert.Equal(position.ToString(), t.Text);
+        }
+
+        [Fact]
         public void AFocusedTextboxCanBeCleared() {
             string message = "";
             Textbox t = null!;
