@@ -98,6 +98,15 @@ Dock.Put(20f, 20f, 300f, 100f);
 Label.Put("Top left corner");
 ```
 
+The child is only as big as it wants to be, up to the size of the dock. `Fill` stretches it to the whole rectangle:
+
+```csharp
+Dock.Put(20f, 20f, 300f, 400f).Fill = true;
+Vertical.Push();
+// ...
+Vertical.Pop();
+```
+
 ## FloatingWindow
 
 A window with a title bar you drag it by. It opens in the middle of the UI unless you pick another spot, stays inside it, and comes to the front when it's pressed or gets focus.

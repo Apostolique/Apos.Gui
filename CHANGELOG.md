@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - XML docs for the whole public API
+- Dock.Fill, which stretches the child to the whole dock
 - IMGUI.ConsumeUntilReleased, which keeps the rest of a press from reaching your game
 
 ### Fixed

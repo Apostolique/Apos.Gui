@@ -15,6 +15,9 @@ namespace Apos.Gui {
         /// <summary>Bottom edge of the rectangle, in UI coordinates.</summary>
         public float DockBottom { get; set; } = bottom;
 
+        /// <summary>Stretches the child to the whole rectangle. Otherwise the child is only as big as it wants to be.</summary>
+        public bool Fill { get; set; }
+
         /// <inheritdoc/>
         public override void UpdatePrefSize(GameTime gameTime) {
             if (Child != null) {
@@ -36,8 +39,8 @@ namespace Apos.Gui {
             if (Child != null) {
                 Child.X = X;
                 Child.Y = Y;
-                Child.Width = MathHelper.Min(Width, Child.PrefWidth);
-                Child.Height = MathHelper.Min(Height, Child.PrefHeight);
+                Child.Width = Fill ? Width : MathHelper.Min(Width, Child.PrefWidth);
+                Child.Height = Fill ? Height : MathHelper.Min(Height, Child.PrefHeight);
                 LayoutChild(gameTime);
             }
         }

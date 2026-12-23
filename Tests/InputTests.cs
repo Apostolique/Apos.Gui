@@ -420,6 +420,25 @@ namespace Apos.Gui.Tests {
             Assert.True(leaked);
         }
 
+        [Fact]
+        public void ADockCanStretchItsChild() {
+            Vertical small = null!, filled = null!;
+            Frame(() => {
+                Dock.Put(100f, 50f, 500f, 350f);
+                small = Vertical.Push();
+                Label.Put("Hi");
+                Vertical.Pop();
+                Dock.Put(100f, 50f, 500f, 350f).Fill = true;
+                filled = Vertical.Push();
+                Label.Put("Hi");
+                Vertical.Pop();
+            });
+
+            Assert.True(small.Width < 400f);
+            Assert.True(small.Height < 300f);
+            Assert.Equal(new RectangleF(100f, 50f, 400f, 300f), filled.Bounds);
+        }
+
         private void Frame(Action build) {
             _time += TimeSpan.FromMilliseconds(16);
             var gameTime = new GameTime(_time, TimeSpan.FromMilliseconds(16));
