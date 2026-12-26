@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Pager.SwipeArea, which lets a swipe start anywhere in the pager's popup or window, or anywhere on the screen
+
 ### Fixed
 
 - The end of a touch on a component reaching your game

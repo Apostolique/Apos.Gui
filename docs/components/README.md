@@ -169,6 +169,36 @@ The mouse can drag a page from the space between its components. Page up, page d
 
 Each page is a [`Vertical`](../layout/README.md#vertical-and-horizontal), so it scrolls when it's too tall. `Spacing`, `Padding` and `Align` on the pager apply to all of them. The pager is as big as its page, and [`Dock.Fill`](../layout/README.md#dock) makes it cover a whole area.
 
+### Swiping around the pager
+
+On a phone, people also swipe from the tabs above the pager or from the buttons under it. `SwipeArea` picks where a swipe can start:
+
+```csharp
+Popup p = Popup.Push(ref _bookOpen);
+p.CloseOnOutsideTap = true;
+Tabs.Put(ref _chapter, _chapters);
+Pager.Put(ref _chapter, _chapters.Length, Chapter).SwipeArea = SwipeArea.Screen;
+if (Button.Put("Close").Clicked) _bookOpen = false;
+Popup.Pop();
+```
+
+* `SwipeArea.Pager` is the default. The swipe starts on the pager.
+* `SwipeArea.Window` is anywhere in the popup or the floating window the pager is in. For a pager that isn't in one, it's anywhere in the UI.
+* `SwipeArea.Screen` is anywhere in the UI, even outside of the pager's popup.
+
+Taps on the tabs and the buttons still click, while sliders and textboxes keep their drags. With `CloseOnOutsideTap` like above, a tap outside closes the popup and a swipe outside turns the page. Without it, the popup closes as soon as the finger lands outside.
+
+Your game doesn't get the touches that land on empty space in that area, since any of them could turn into a swipe. The mouse isn't affected. It still drags from the pager itself.
+
+With more than one pager on the screen:
+
+* A swipe that starts on a pager never turns the page of one next to it, even past its last page.
+* A swipe that starts next to them goes to the closest pager that takes swipes from there.
+* A swipe on a popup or a floating window never turns a page behind it. Next to it, the swipe can. A modal popup covers the whole screen, so nothing behind it gets a swipe.
+* When a popup's pager uses `SwipeArea.Screen`, it gets every sideways swipe, even the ones that start on a pager behind the popup.
+
+### Pages that come and go
+
 Only the pages that show get put. A page that's off screen starts over when it comes back, so keep what it has to remember in your own variables.
 
 ## Icon

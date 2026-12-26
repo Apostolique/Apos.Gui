@@ -39,7 +39,7 @@ A tap presses a component the same way the mouse does. A finger that moves is a 
 _ui.DragThreshold = 12f * _density;
 ```
 
-With stacks inside other stacks, the drag goes to the one that scrolls in its direction. Let's say you have a column inside a row. Dragging up scrolls the column while dragging sideways scrolls the row. A stack that's already at its end lets the ones around it have the drag. A [pager](../components/README.md#pager) takes the drags that go sideways the same way.
+With stacks inside other stacks, the drag goes to the one that scrolls in its direction. Let's say you have a column inside a row. Dragging up scrolls the column while dragging sideways scrolls the row. A stack that's already at its end lets the ones around it have the drag. A [pager](../components/README.md#pager) takes the drags that go sideways the same way, and its [`SwipeArea`](../components/README.md#swiping-around-the-pager) lets it take the ones that start next to it too.
 
 Sliders, textboxes, scrollbars and the title bars of floating windows keep their drags. A drag that no parent wants stays with the component, and it still clicks if the finger lifts inside it. The mouse isn't affected by any of this.
 

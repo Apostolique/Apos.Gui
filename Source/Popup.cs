@@ -87,6 +87,7 @@ namespace Apos.Gui {
             }
             foreach (TouchLocation t in InputHelper.NewTouch) {
                 if (Input.TouchCondition.Pressed(t) && (Modal || Clip.Contains(ui.ToUI(t.Position)))) {
+                    ui.HoldLooseTouch(t, this);
                     Track.TouchCondition.Consume(t.Id);
                 }
             }

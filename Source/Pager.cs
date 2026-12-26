@@ -5,6 +5,16 @@ using Microsoft.Xna.Framework;
 using MonoGame.Extended;
 
 namespace Apos.Gui {
+    /// <summary>Where a finger can land to swipe the pages of a <see cref="Pager"/>.</summary>
+    public enum SwipeArea {
+        /// <summary>On the pager.</summary>
+        Pager,
+        /// <summary>Anywhere in the popup or the floating window the pager is in. Without one, it's the same as <see cref="Screen"/>.</summary>
+        Window,
+        /// <summary>Anywhere in the UI, except on a popup or a floating window in front of the pager's own.</summary>
+        Screen
+    }
+
     /// <summary>
     /// Shows one page at a time and slides to the next one with a swipe, <see cref="Bindings.PrevPage"/> and <see cref="Bindings.NextPage"/>,
     /// or whatever else changes your variable, like <see cref="Tabs"/>.
@@ -41,6 +51,16 @@ namespace Apos.Gui {
         public float FlickSpeed { get; set; } = 500f;
         /// <summary>A slower swipe goes to the next page once it moved this much of the pager's width, from 0 to 1. Otherwise it springs back.</summary>
         public float SwipeDistance { get; set; } = 0.33f;
+        /// <summary>
+        /// Where a finger can land to swipe. Past the pager itself, taps still click what they land on, and components that use drags keep them.
+        /// Your game doesn't get the touches that land on nothing there. The mouse always has to start on the pager.
+        /// </summary>
+        /// <remarks>
+        /// A swipe that starts on another pager doesn't turn this one's pages. When more than one pager could take a swipe,
+        /// the closest to where it started does. A <see cref="Popup"/> comes before what's behind it though, so when its pager uses the
+        /// whole screen, a pager behind it doesn't get any swipes.
+        /// </remarks>
+        public SwipeArea SwipeArea { get; set; } = SwipeArea.Pager;
         /// <summary>How long it takes to slide to another page, in milliseconds.</summary>
         public double SlideDuration { get; set; } = 300;
         /// <summary>The swipe. A finger can start it on a component, while the mouse starts it between them.</summary>

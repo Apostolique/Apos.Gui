@@ -7,6 +7,7 @@ using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
 using MonoGame.Extended;
 using Xunit;
+using Track = Apos.Input.Track;
 
 namespace Apos.Gui.Tests {
     /// <summary>Going from page to page with a finger, the mouse, the keyboard, a gamepad and tabs.</summary>
@@ -260,6 +261,266 @@ namespace Apos.Gui.Tests {
             Assert.Equal((1, 1), (_selected, inner));
         }
 
+        [Theory]
+        [InlineData(SwipeArea.Pager, 0)]
+        [InlineData(SwipeArea.Window, 1)]
+        [InlineData(SwipeArea.Screen, 1)]
+        public void ASwipeNextToItTurnsThePageWhenItsAreaReachesThere(SwipeArea area, int expected) {
+            bool reachesTheGame = false;
+            _more = () => {
+                _pager.SwipeArea = area;
+                foreach (TouchLocation t in InputHelper.NewTouch) reachesTheGame |= Track.TouchCondition.IsUnique(t.Id);
+            };
+            Frame();
+            Press(new Vector2(600f, 400f));
+            Move(-9f);
+            Assert.Equal(0f, _pager.Position);
+            Move(-20f, -20f);
+            // Like any drag, it starts once it's past the threshold.
+            Assert.Equal(expected * 39f / 400f, _pager.Position, 3);
+            Lift();
+
+            Assert.Equal(expected, _selected);
+            Assert.Equal(expected == 0, reachesTheGame);
+        }
+
+        [Fact]
+        public void TouchesNextToItReachTheGameWhenItHasOnePage() {
+            bool reachesTheGame = false;
+            _count = 1;
+            _more = () => {
+                _pager.SwipeArea = SwipeArea.Screen;
+                foreach (TouchLocation t in InputHelper.NewTouch) reachesTheGame |= Track.TouchCondition.IsUnique(t.Id);
+            };
+            Frame();
+            Press(new Vector2(600f, 400f));
+            Assert.True(reachesTheGame);
+        }
+
+        [Fact]
+        public void AVerticalDragNextToItDoesNothing() {
+            _more = () => _pager.SwipeArea = SwipeArea.Screen;
+            Frame();
+            Press(new Vector2(600f, 200f));
+            for (int i = 0; i < 4; i++) {
+                _touch += new Vector2(-9f, -20f);
+                Frame(TouchLocationState.Moved);
+            }
+            Lift();
+            Assert.Equal(0, _selected);
+            Assert.Equal(0f, _pager.Position);
+        }
+
+        [Fact]
+        public void ASwipeCanStartAnywhereInThePopupAndTapsStillClick() {
+            Book book = new(SwipeArea.Window);
+            _build = book.Build;
+            Wait();
+
+            // On the button, then on the label, then in the padding around them.
+            Press(book.Button.Bounds.Center);
+            Move(-20f, -20f);
+            Assert.False(book.Button.Interaction.Pressed);
+            Lift();
+            Assert.Equal((1, 0), (book.Selected, book.Clicks));
+            Wait();
+            Press(book.Label.Bounds.Center);
+            Move(-20f, -20f);
+            Lift();
+            Assert.Equal(2, book.Selected);
+            Wait();
+            Press(book.Popup.XY + new Vector2(5f));
+            Move(20f, 20f);
+            Lift();
+            Assert.Equal(1, book.Selected);
+            Wait();
+
+            Press(book.Button.Bounds.Center);
+            Lift();
+            Assert.Equal((1, 1), (book.Selected, book.Clicks));
+
+            // Next to the popup isn't in it.
+            Press(new Vector2(20f, 20f));
+            Move(20f, 20f);
+            Lift();
+            Frame();
+            Assert.Equal(1, book.Selected);
+            Assert.True(book.IsOpen);
+        }
+
+        [Fact]
+        public void ASliderInThePopupKeepsItsDrag() {
+            Book book = new(SwipeArea.Screen);
+            _build = book.Build;
+            Wait();
+            Press(book.Slider.Bounds.Center);
+            Move(-20f, -20f);
+            Assert.True(book.Slider.Interaction.Pressed);
+            Assert.True(book.Volume < 0.5f);
+            Lift();
+            Assert.Equal(0, book.Selected);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ASwipeOutsideThePopupTurnsThePageAndATapClosesIt(bool modal) {
+            Book book = new(SwipeArea.Screen) { Modal = modal };
+            _build = book.Build;
+            Wait();
+            Press(new Vector2(60f, 20f));
+            Move(-20f, -20f);
+            Lift();
+            Frame();
+            Assert.True(book.IsOpen);
+            Assert.Equal(1, book.Selected);
+
+            Press(new Vector2(60f, 20f));
+            Lift();
+            Frame();
+            Assert.False(book.IsOpen);
+            Assert.Equal(1, book.Selected);
+        }
+
+        [Fact]
+        public void ASwipeOnTheBackdropIsOutsideThePopup() {
+            Book book = new(SwipeArea.Window) { Modal = true };
+            _build = book.Build;
+            Wait();
+            Press(new Vector2(60f, 20f));
+            Move(-20f, -20f);
+            Lift();
+            Assert.Equal(0, book.Selected);
+        }
+
+        [Fact]
+        public void ASwipeCanStartAnywhereInAFloatingWindowExceptItsTitle() {
+            FloatingWindow w = null!;
+            _build = () => {
+                w = FloatingWindow.Push("Bag");
+                _pager = Pager.Put(ref _selected, 3, i => Label.Put($"Page {i}"));
+                _pager.SwipeArea = SwipeArea.Window;
+                Button.Put("Close");
+                FloatingWindow.Pop();
+            };
+            Wait();
+            // In the padding of the window's content.
+            Press(new Vector2(w.Left + 4f, w.ContentArea.Center.Y));
+            Move(-20f, -20f);
+            Lift();
+            Assert.Equal(1, _selected);
+            Wait();
+            Press(w.TitleBar.Center);
+            Move(-20f, -20f);
+            Lift();
+            Assert.Equal(1, _selected);
+        }
+
+        [Fact]
+        public void TheClosestOfTwoPagersTakesTheSwipe() {
+            int left = 0, right = 0;
+            Pager a = null!;
+            _build = () => {
+                Dock.Put(0f, 0f, 300f, 200f).Fill = true;
+                a = Pager.Put(ref left, 3, i => Label.Put($"Left {i}"));
+                Dock.Put(500f, 0f, 800f, 200f).Fill = true;
+                Pager b = Pager.Put(ref right, 3, i => Label.Put($"Right {i}"));
+                a.SwipeArea = b.SwipeArea = SwipeArea.Screen;
+            };
+            Wait();
+            Press(new Vector2(350f, 300f));
+            Move(-20f, -20f);
+            Lift();
+            Assert.Equal((1, 0), (left, right));
+            Wait();
+            Press(new Vector2(450f, 300f));
+            Move(-20f, -20f);
+            Lift();
+            Assert.Equal((1, 1), (left, right));
+
+            // One that starts on a pager stays with it, even past its last page.
+            left = 2;
+            Wait();
+            Press(new Vector2(150f, 100f));
+            Move(-20f, -20f);
+            Assert.True(a.DragInteraction.Pressed);
+            Lift();
+            Assert.Equal((2, 1), (left, right));
+        }
+
+        [Theory]
+        [InlineData(false, 1)]
+        [InlineData(true, 0)]
+        public void APagerBehindAPopupOnlyGetsTheSwipesNextToIt(bool modal, int expected) {
+            bool open = true;
+            Button yes = null!;
+            _more = () => {
+                _pager.SwipeArea = SwipeArea.Screen;
+                Popup p = Popup.Push(ref open, modal: modal);
+                p.CloseOnOutsideTap = true;
+                p.Padding = 20f;
+                yes = Button.Put("Yes");
+                Popup.Pop();
+            };
+            Wait();
+            foreach (Vector2 at in new[] { yes.Bounds.Center, yes.Parent!.XY + new Vector2(5f) }) {
+                Press(at);
+                Move(-20f, -20f);
+                Lift();
+                Assert.Equal(0, _selected);
+            }
+            Press(new Vector2(700f, 400f));
+            Move(-20f, -20f);
+            Lift();
+            Assert.Equal(expected, _selected);
+        }
+
+        [Fact]
+        public void APopupsPagerComesBeforeTheOneBehindIt() {
+            Book book = new(SwipeArea.Screen);
+            _more = () => {
+                _pager.SwipeArea = SwipeArea.Screen;
+                book.Build();
+            };
+            Wait();
+            // On the pager behind it, on its button, then next to both.
+            Vector2[] spots = [new Vector2(60f, 200f), _buttons[0]!.Bounds.Center, new Vector2(700f, 400f)];
+            foreach (Vector2 at in spots) {
+                book.Selected = 0;
+                Wait();
+                Press(at);
+                Move(-20f, -20f);
+                Lift();
+                Assert.Equal((1, 0), (book.Selected, _selected));
+            }
+            // Past its last page too.
+            book.Selected = 2;
+            Wait();
+            Press(spots[0]);
+            Move(-20f, -20f);
+            Lift();
+            Assert.Equal((2, 0), (book.Selected, _selected));
+        }
+
+        [Fact]
+        public void AFloatingWindowsPagerLeavesTheOneBehindItAlone() {
+            int inWindow = 0;
+            _more = () => {
+                FloatingWindow.Push("Bag").StartAlign = Vector2.One;
+                Pager.Put(ref inWindow, 3, i => Label.Put($"Page {i}")).SwipeArea = SwipeArea.Screen;
+                FloatingWindow.Pop();
+            };
+            Wait();
+            Press(_center);
+            Move(-20f, -20f);
+            Lift();
+            Assert.Equal((1, 0), (_selected, inWindow));
+            Press(new Vector2(700f, 20f));
+            Move(-20f, -20f);
+            Lift();
+            Assert.Equal((1, 1), (_selected, inWindow));
+        }
+
         [Fact]
         public void FewerPagesThanSelectedAndNoPagesAreFine() {
             _selected = 2;
@@ -299,6 +560,35 @@ namespace Apos.Gui.Tests {
             Assert.False(second.CanScroll);
             Wait();
             Assert.Equal(200f, p.Height);
+        }
+
+        /// <summary>A popup in the middle of the screen with a pager, and other components under it.</summary>
+        private class Book(SwipeArea area) {
+            public bool IsOpen = true;
+            public bool Modal;
+            public int Selected;
+            public int Clicks;
+            public float Volume = 0.5f;
+            public Popup Popup = null!;
+            public Label Label = null!;
+            public Button Button = null!;
+            public Slider Slider = null!;
+
+            public void Build() {
+                if (!IsOpen) return;
+                Popup = Popup.Push(ref IsOpen, modal: Modal);
+                Popup.CloseOnOutsideTap = true;
+                Popup.Padding = 20f;
+                Pager.Put(ref Selected, 3, i => {
+                    Block.Put(300f, 100f, id: 1);
+                    Block.Pop();
+                }).SwipeArea = area;
+                Label = Label.Put("Three pages");
+                Slider = Slider.Put(ref Volume, 0f, 1f);
+                Button = Button.Put("Close");
+                if (Button.Clicked) Clicks++;
+                Popup.Pop();
+            }
         }
 
         /// <summary>Three pages in a 400 by 300 area, each with a button or more.</summary>

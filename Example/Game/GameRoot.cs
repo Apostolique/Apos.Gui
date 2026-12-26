@@ -112,6 +112,8 @@ namespace GameProject {
             });
             p.Spacing = 8f;
             p.Align = CrossAlign.Center;
+            // A swipe can start on the tabs, on the back button, or on the empty space around them.
+            p.SwipeArea = SwipeArea.Window;
             BackButton();
             MenuPanel.Pop();
         }

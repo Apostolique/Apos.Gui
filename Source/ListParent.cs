@@ -179,6 +179,9 @@ namespace Apos.Gui {
         /// <inheritdoc/>
         public virtual Interaction? TakeDrag(Vector2 drag, bool evenAtEnd) => null;
 
+        /// <summary>Children with a higher one draw over the others.</summary>
+        internal int DrawIndexOf(IComponent c) => _childrenRenderOrder.IndexOf(c);
+
         /// <summary>The index the next child gets. <see cref="Reset"/> sets it back to 0 every frame.</summary>
         protected int _nextChildIndex = 0;
         /// <summary>The children in the order they were put.</summary>
