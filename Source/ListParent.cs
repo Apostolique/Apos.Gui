@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using MonoGame.Extended;
 
 namespace Apos.Gui {
     /// <summary>
@@ -51,26 +52,35 @@ namespace Apos.Gui {
         /// Clips a child to this parent and lays out the child's own children. Call it after placing the child.
         /// </summary>
         protected void LayoutChild(IComponent c, GameTime gameTime) {
-            c.Clip = c.Bounds.Intersect(Clip);
+            c.Clip = c.Bounds.Intersect(ContentClip);
 
             if (c is IParent p) {
                 p.UpdateLayout(gameTime);
             }
         }
 
+        /// <summary>
+        /// Cuts the children where this parent ends. Turn it off for something that slides out of it. Its children then draw,
+        /// and can be pressed, as far as the parents around this one let them. A stack that scrolls shows everything it scrolled away.
+        /// </summary>
+        public bool ClipChildren { get; set; } = true;
+        /// <inheritdoc/>
+        public virtual RectangleF ContentClip => ClipChildren || Parent == null ? Clip : Parent.ContentClip;
         /// <summary>Corner radius of the clip the children draw in.</summary>
         public float ClipRounding { get; set; } = 0f;
 
         /// <inheritdoc/>
         public override void Draw(GameTime gameTime) {
+            bool clips = ClipChildren;
             // The clip stack cuts the bounds down to what the parents leave visible.
-            GuiHelper.PushClip(Bounds, ClipRounding);
+            if (clips) GuiHelper.PushClip(Bounds, ClipRounding);
+            RectangleF visible = ContentClip;
             foreach (var c in _childrenRenderOrder) {
-                if (Clip.Intersects(c.Clip)) {
+                if (visible.Intersects(c.Clip)) {
                     c.Draw(gameTime);
                 }
             }
-            GuiHelper.PopClip();
+            if (clips) GuiHelper.PopClip();
         }
 
         /// <inheritdoc/>

@@ -145,7 +145,7 @@ Label.Put("Inside the card");
 
 ![A label on a dark rounded card](card.png)
 
-`LayoutChild` sets the child's clip and lays out its own children. For a parent with no limit, add a `Pop` method that calls `GuiHelper.CurrentIMGUI.Pop()`.
+`LayoutChild` sets the child's clip and lays out its own children. The clip comes from the parent's `ContentClip`, which is the parent's own clip unless [`ClipChildren`](../layout/README.md#clipping) is off. For a parent with no limit, add a `Pop` method that calls `GuiHelper.CurrentIMGUI.Pop()`.
 
 A `ListParent` keeps its children in `_children`, in the order they were put. `StackPanel` is a good example of a `ListParent` that arranges them.
 

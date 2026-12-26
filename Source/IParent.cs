@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using MonoGame.Extended;
 
 namespace Apos.Gui {
     /// <summary>A component that holds other components and lays them out. <see cref="SingleParent"/> and <see cref="ListParent"/> are ready-made bases for your own.</summary>
@@ -57,6 +58,11 @@ namespace Apos.Gui {
         /// Will apply a layout to its children.
         /// </summary>
         void UpdateLayout(GameTime gameTime);
+        /// <summary>
+        /// Where the children can draw and be pressed, in UI coordinates. Each child's Clip is the part of its Bounds that's in here.
+        /// It's usually this parent's own Clip.
+        /// </summary>
+        RectangleF ContentClip => Clip;
 
         /// <summary>
         /// Keeps the arrow keys and the d-pad inside this parent. The focus can still leave with Tab.

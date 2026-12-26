@@ -48,7 +48,7 @@ namespace Apos.Gui {
         /// <summary>Same as <see cref="IMGUI.Mouse"/> on the current UI.</summary>
         public static Vector2 Mouse => CurrentIMGUI.Mouse;
 
-        /// <summary>ShapeBatch used to draw the UI.</summary>
+        /// <summary>ShapeBatch used to draw the UI. A test that draws without a window can leave it null, as long as the looks don't use it.</summary>
         public static ShapeBatch ShapeBatch { get; set; } = null!;
         /// <summary>Font used in the UI.</summary>
         public static ShapeFont Font { get; set; } = null!;
@@ -83,13 +83,13 @@ namespace Apos.Gui {
         /// <param name="rotation">Rotation of the clip around its center, in radians.</param>
         /// <param name="aaSize">Anti-aliasing size of the clip edge in pixels. Set to 0f for hard scissor-like edges.</param>
         public static void PushClip(RectangleF r, float rounding = 0f, float rotation = 0f, float aaSize = 1.5f) {
-            ShapeBatch.PushClip(r, rounding, rotation, aaSize);
+            ShapeBatch?.PushClip(r, rounding, rotation, aaSize);
         }
         /// <summary>
         /// Takes off the clip the matching <see cref="PushClip"/> added.
         /// </summary>
         public static void PopClip() {
-            ShapeBatch.PopClip();
+            ShapeBatch?.PopClip();
         }
 
         /// <summary>
@@ -97,14 +97,14 @@ namespace Apos.Gui {
         /// IMGUI.Draw calls this for you. Only call it if you draw the UI yourself.
         /// </summary>
         public static void Begin() {
-            ShapeBatch.Begin(CurrentIMGUI.Matrix, samplerState: GuiSampler);
-            ShapeBatch.SetClipRect(null);
+            ShapeBatch?.Begin(CurrentIMGUI.Matrix, samplerState: GuiSampler);
+            ShapeBatch?.SetClipRect(null);
         }
         /// <summary>
         /// Calls end on the ShapeBatch.
         /// </summary>
         public static void End() {
-            ShapeBatch.End();
+            ShapeBatch?.End();
         }
     }
 }

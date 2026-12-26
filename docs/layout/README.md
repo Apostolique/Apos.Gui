@@ -146,6 +146,17 @@ The arrow keys and the d-pad stay inside a floating window once the focus is in 
 
 ## Clipping
 
-Every component has a `Clip`, the part of it that its parents leave visible. Stacks cut what their children draw to that rectangle. Labels, icons and paragraphs also cut themselves when their text or texture is bigger than they are. A [custom component](../custom-components/README.md) that draws past its bounds can do the same with `GuiHelper.PushClip(Clip)` and `GuiHelper.PopClip()`. A clip you push stays inside the clips that are already there, so a component in a stack that scrolls can't draw outside of it. Floating windows and popups keep their content inside their border.
+Every component has a `Clip`, the part of it that its parents leave visible. It's also the part that can be pressed. Stacks cut what their children draw to that rectangle. Labels, icons and paragraphs also cut themselves when their text or texture is bigger than they are. A [custom component](../custom-components/README.md) that draws past its bounds can do the same with `GuiHelper.PushClip(Clip)` and `GuiHelper.PopClip()`. A clip you push stays inside the clips that are already there, so a component in a stack that scrolls can't draw outside of it. Floating windows and popups keep their content inside their border.
+
+`ClipChildren` turns that cut off, for something that slides across the screen and shouldn't stop in a straight line at the edge of its stack:
+
+```csharp
+Popup p = Popup.Push(ref _bookOpen);
+p.ClipChildren = false;
+Horizontal row = Horizontal.Push();
+row.ClipChildren = false;
+```
+
+The parents around it still cut, so turn it off on each one that's in the way. What sticks out can also be pressed, since the player can see it. A stack that scrolls shows everything it scrolled away when it's off. It still only takes the mouse wheel and drags that start inside it.
 
 `ClipRounding` on a stack rounds the corners of that cut. Each clip keeps its own rounding, so a rounded stack inside another rounded stack that scrolls is cut by both. Up to four clips that cut across each other apply at once. A clip that sits whole inside another doesn't count toward that, which covers the usual stacks inside stacks.

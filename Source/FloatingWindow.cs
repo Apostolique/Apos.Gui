@@ -58,6 +58,9 @@ namespace Apos.Gui {
             }
         }
 
+        /// <inheritdoc/>
+        public override RectangleF ContentClip => ClipChildren ? ContentArea.Intersect(Clip) : base.ContentClip;
+
         /// <summary>Draws this window under its content. Null uses <see cref="DefaultLook"/>.</summary>
         public Action<FloatingWindow>? Look { get; set; }
         /// <summary>Draws every window that doesn't have its own <see cref="Look"/>.</summary>
@@ -114,7 +117,7 @@ namespace Apos.Gui {
             X = MathHelper.Clamp(X, 0f, MathF.Max(Root.Width - Width, 0f));
             Y = MathHelper.Clamp(Y, 0f, MathF.Max(Root.Height - Height, 0f));
             if (Parent != null) {
-                Clip = Bounds.Intersect(Parent.Clip);
+                Clip = Bounds.Intersect(Parent.ContentClip);
             }
 
             if (Child != null) {
@@ -126,6 +129,10 @@ namespace Apos.Gui {
         /// <inheritdoc/>
         public override void Draw(GameTime gameTime) {
             (Look ?? DefaultLook)(this);
+            if (!ClipChildren) {
+                base.Draw(gameTime);
+                return;
+            }
             // The window's rounded inside cuts the bottom corners while the title bar's edge stays straight.
             float b = Theme.BorderThickness;
             GuiHelper.PushClip(new RectangleF(X + b, Y + b, MathF.Max(Width - b * 2f, 0f), MathF.Max(Height - b * 2f, 0f)), MathF.Max(Theme.Rounding - b, 0f));

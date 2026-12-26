@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using MonoGame.Extended;
 
 namespace Apos.Gui {
     /// <summary>
@@ -43,13 +44,21 @@ namespace Apos.Gui {
         /// </summary>
         protected void LayoutChild(GameTime gameTime) {
             if (Child != null) {
-                Child.Clip = Child.Bounds.Intersect(Clip);
+                Child.Clip = Child.Bounds.Intersect(ContentClip);
 
                 if (Child is IParent p) {
                     p.UpdateLayout(gameTime);
                 }
             }
         }
+
+        /// <summary>
+        /// Keeps the child's Clip inside this parent. Turn it off for something that slides out of it. The child can then draw,
+        /// and be pressed, as far as the parents around this one let it.
+        /// </summary>
+        public bool ClipChildren { get; set; } = true;
+        /// <inheritdoc/>
+        public virtual RectangleF ContentClip => ClipChildren || Parent == null ? Clip : Parent.ContentClip;
 
         /// <inheritdoc/>
         public override void Draw(GameTime gameTime) {
