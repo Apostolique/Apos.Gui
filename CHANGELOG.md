@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [3.3.0-alpha] - 2026-12-25
+
 ### Added
 
 - Pager, which shows one page at a time and slides to the next with a swipe, the mouse, the keyboard, a gamepad or tabs
@@ -583,7 +585,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Button, Label, LabelDynamic, Border, Panel, PanelVerticalScroll, ScreenPanel, LayoutVertical, LayoutVerticalCenter and Switcher
 - Focus that moves with the keyboard and a gamepad, and mouse input
 
-[Unreleased]: https://github.com/Apostolique/Apos.Gui/compare/v3.2.0...HEAD
+[Unreleased]: https://github.com/Apostolique/Apos.Gui/compare/v3.3.0-alpha...HEAD
+[3.3.0-alpha]: https://github.com/Apostolique/Apos.Gui/compare/v3.2.0...v3.3.0-alpha
 [3.2.0]: https://github.com/Apostolique/Apos.Gui/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/Apostolique/Apos.Gui/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/Apostolique/Apos.Gui/compare/v2.3.2-alpha...v3.0.0
