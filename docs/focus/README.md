@@ -22,6 +22,8 @@ if (_justOpened) {
 
 Tab goes to the next focusable component in the order you put them, and Shift+Tab to the previous one. It goes through everything in the UI.
 
+It skips [disabled components](../components/README.md#disabled-components), and so do the arrows. One that gets disabled while it has the focus keeps it until the player moves.
+
 ## Arrows, the d-pad and the left stick
 
 The arrow keys, the d-pad and the left stick move the focus in a direction. Only components that start past the focused one's edge count.

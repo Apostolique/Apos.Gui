@@ -91,7 +91,7 @@ namespace Apos.Gui {
         /// <summary>Height of a line of text, in UI units.</summary>
         public float LineHeight => GuiHelper.Font.LineHeight * FontSize;
         /// <summary>True while focused and the blinking cursor is in its visible half.</summary>
-        public bool IsCursorVisible => IsFocused && _blink.Value <= 0.5f;
+        public bool IsCursorVisible => IsFocused && _blink.Value <= 0.5f && !IMGUI.IsInDisabled(this);
 
         /// <inheritdoc/>
         public override bool IsFocused {
@@ -153,7 +153,7 @@ namespace Apos.Gui {
         public override void UpdateInput(GameTime gameTime) {
             Interaction.UpdateInput(this);
 
-            if (!IsFocused) {
+            if (!IsFocused || IMGUI.IsInDisabled(this)) {
                 return;
             }
 

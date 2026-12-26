@@ -105,6 +105,10 @@ namespace Apos.Gui {
                 if (!isHeld) _untilReleased.RemoveAt(i);
             }
 
+            // After the loop above, which would take a button that was just consumed for one that's up.
+            ReleaseIgnored();
+            if (IgnoresInput) return;
+
             // Before the components, so the one that takes a touch over already moves with it this frame.
             HandOverDrags();
 
@@ -226,7 +230,7 @@ namespace Apos.Gui {
         public override void Draw(GameTime gameTime) {
             IMGUI previous = MakeCurrent();
 
-            float opacity = Opacity;
+            float opacity = Opacity * DrawGroup.FadeOf(this);
             if (opacity > 0f) {
                 GuiHelper.Begin();
                 float before = PushOpacity(opacity);
@@ -363,7 +367,7 @@ namespace Apos.Gui {
 
             // A focused scope, like a floating window, lets the focus in.
             if (from is IParent { IsFocusScope: true } s) {
-                IComponent? first = Walk().FirstOrDefault(c => c.IsFocusable && ScopeOf(c) == s);
+                IComponent? first = Walk().FirstOrDefault(c => CanFocus(c) && ScopeOf(c) == s);
                 if (first != null) {
                     GrabFocus(first);
                 }
@@ -379,7 +383,7 @@ namespace Apos.Gui {
                 }
             }
 
-            IComponent? closest = Navigation.Closest(from, direction, Walk().Where(c => c.IsFocusable && ScopeOf(c) == scope));
+            IComponent? closest = Navigation.Closest(from, direction, Walk().Where(c => CanFocus(c) && ScopeOf(c) == scope));
             if (closest != null) {
                 GrabFocus(closest);
             }
@@ -397,6 +401,16 @@ namespace Apos.Gui {
         /// Where a component shows in the UI, with the <see cref="ListParent.DrawOffset"/> of the parents around it. It's the same as Bounds without any.
         /// </summary>
         public static RectangleF GetDrawnBounds(IComponent c) => DrawGroup.Move(c.Bounds, DrawGroup.TotalOffset(c));
+        /// <summary>
+        /// Whether a component, or a parent around it, is disabled. An <see cref="Interaction"/> checks it by itself.
+        /// Check it in a component that reads the keys on its own while it has focus.
+        /// </summary>
+        public static bool IsInDisabled(IComponent c) {
+            for (IComponent? p = c; p != null; p = p.Parent) {
+                if (p.IsDisabled) return true;
+            }
+            return false;
+        }
         /// <summary>The component that has focus, or null.</summary>
         public IComponent? Focused => _focus is long id && _activeComponents.TryGetValue(id, out IComponent? c) ? c : null;
         /// <summary>The component holding a mouse press. While it's set, other components don't get hovered.</summary>
@@ -493,6 +507,10 @@ namespace Apos.Gui {
                     Remove(kc.Key, kc.Value);
                 }
             }
+            // What's going away doesn't hold on to the focus.
+            if (Focused is IComponent focused && IsIgnored(focused)) {
+                Focus = null;
+            }
             _currentParent = this;
             _maxChildren = 0;
             _childrenCount = 0;
@@ -516,7 +534,10 @@ namespace Apos.Gui {
             c.Parent?.Remove(c);
         }
         /// <summary>Remembers who a touch presses, until it's a drag that a parent takes over or until the press ends.</summary>
-        internal void HoldTouch(TouchLocation touch, IComponent owner, Interaction holder) {
+        /// <param name="touch">A touch that landed this frame.</param>
+        /// <param name="owner">What it landed on.</param>
+        /// <param name="holder">Null when the owner doesn't react to it, like a disabled button. A parent can still scroll with it then.</param>
+        internal void HoldTouch(TouchLocation touch, IComponent owner, Interaction? holder) {
             _heldTouches.Add(new HeldTouch(touch.Id, ToUI(touch.Position) + InputOffset, owner, holder, TouchRole.Press));
         }
         /// <summary>
@@ -538,6 +559,33 @@ namespace Apos.Gui {
         internal void DropTouch(Interaction holder) {
             _heldTouches.RemoveAll(t => t.Holder == holder);
         }
+        /// <summary>Keeps the rest of a touch from the game and from everything else.</summary>
+        internal void SpendTouch(int id, IComponent owner) {
+            _heldTouches.Add(new HeldTouch(id, Vector2.Zero, owner, null, TouchRole.Spent));
+        }
+        /// <summary>Remembers an interaction that's hovered or pressed, in case its component stops getting input.</summary>
+        internal void Watch(Interaction i) {
+            if (!_watched.Contains(i)) _watched.Add(i);
+        }
+        /// <summary>Lets go of what was hovered or pressed in something that ignores input now, since it won't hear about it.</summary>
+        private void ReleaseIgnored() {
+            for (int i = _watched.Count - 1; i >= 0; i--) {
+                Interaction watched = _watched[i];
+                IComponent owner = watched.Owner!;
+                bool isIgnored = IsActive(owner) && IsIgnored(owner);
+                if (isIgnored) watched.Release();
+                if (isIgnored || !IsActive(owner) || !watched.Hovered && !watched.Pressed) _watched.RemoveAt(i);
+            }
+        }
+        /// <summary>Whether a component, or a parent around it, ignores input.</summary>
+        internal static bool IsIgnored(IComponent c) {
+            for (IComponent? p = c; p != null; p = p.Parent) {
+                if (p.IgnoresInput) return true;
+            }
+            return false;
+        }
+        /// <summary>Whether the focus can move to a component.</summary>
+        internal static bool CanFocus(IComponent c) => c.IsFocusable && !IsInDisabled(c) && !IsIgnored(c);
         /// <summary>Finds the parent that takes over a drag, and the interaction it takes it with.</summary>
         private IParent? FindDragTaker(HeldTouch held, Vector2 drag, out Interaction? taker) {
             // A popup is above everything, so its pager gets the drag even when it's at its end.
@@ -581,7 +629,7 @@ namespace Apos.Gui {
             IComponent? bestWindow = null;
             float closest = 0f;
             foreach (IComponent c in _activeComponents.Values) {
-                if (c is not Pager { SwipeArea: not SwipeArea.Pager } p || p.TakeDrag(drag, true) == null) continue;
+                if (c is not Pager { SwipeArea: not SwipeArea.Pager } p || p.TakeDrag(drag, true) == null || IsIgnored(p)) continue;
 
                 IComponent own = WindowOf(p);
                 if ((own != window && own is Popup) != fromPopups) continue;
@@ -638,7 +686,7 @@ namespace Apos.Gui {
                 }
                 // Letting go of a touch forgets it, so what comes next gets added after.
                 _heldTouches.RemoveAt(i);
-                if (!isThere || !IsActive(held.Owner)) continue;
+                if (!isThere || !IsActive(held.Owner) || IsIgnored(held.Owner)) continue;
 
                 Vector2 at = ToUI(touch.Position);
                 HeldTouch? next = held.Role switch {
@@ -784,7 +832,7 @@ namespace Apos.Gui {
             do {
                 var c = getNeighbor(newFocus);
                 newFocus = c.Id;
-                if (c.IsFocusable) {
+                if (CanFocus(c)) {
                     GrabFocus(c);
                     return;
                 }
@@ -827,6 +875,7 @@ namespace Apos.Gui {
         private long? _focus;
         /// <summary>Got focus since the last layout. Its parents scroll to it once it has a position.</summary>
         private IComponent? _reveal;
+        internal IParent CurrentParent => _currentParent;
         private IParent _currentParent;
         private int _maxChildren = 0;
         private int _childrenCount = 0;
@@ -858,6 +907,7 @@ namespace Apos.Gui {
             public Vector2 Past { get; init; }
         }
         private readonly List<HeldTouch> _heldTouches = [];
+        private readonly List<Interaction> _watched = [];
         private bool _layoutAgain;
         private const int MaxLayoutPasses = 3;
         private IMGUI? _previous;

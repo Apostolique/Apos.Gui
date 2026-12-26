@@ -31,6 +31,7 @@ This library is designed to allow the creation of custom user facing UIs. You us
 * Stacks with spacing, padding, alignment and scrolling
 * Text wrapping, and textboxes with selection, copy and paste
 * Themes, and looks you can replace per component
+* Disabled components, and groups that animate open and closed
 * One UI per player for split screen, UI scaling, and UIs drawn to render targets
 * Hooks for the system clipboard and on-screen keyboards
 * Used like IMGUI but components can be coded like a retained UI

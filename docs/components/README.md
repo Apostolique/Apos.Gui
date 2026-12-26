@@ -26,6 +26,24 @@ if (t.Changed && float.TryParse(_text, out float x)) _x = x;
 _isEditing = t.IsFocused;
 ```
 
+## Disabled components
+
+Every component has `IsDisabled`, for something the player can't use right now:
+
+```csharp
+Button buy = Button.Put("Buy");
+buy.IsDisabled = _gold < 10;
+if (buy.Clicked) Buy();
+```
+
+![A "Buy" button that's faded, next to a regular "Sell" button](disabled.png)
+
+It fades, it can't be pressed, and the focus skips it. A press on it doesn't go through to what's behind it either. On a parent it covers everything inside, so you can disable a whole page of settings with one line.
+
+A button that gets disabled while it has the focus keeps it. That way a player with a gamepad who buys the last thing they can afford doesn't lose their place in the shop.
+
+A disabled list still scrolls, and a [tooltip](#tooltip) around a disabled button still opens, which is a good place to say why it's disabled. [Looks](../looks/README.md#disabled) shows how to change the way they draw.
+
 ## Label
 
 One line of text.
@@ -256,3 +274,65 @@ Popup.Push(ref _bookOpen).CloseOnOutsideTap = true;
 ```
 
 `modal: true` darkens the screen and blocks everything under it. You can pass an `anchor` rectangle to open it next to something, the way the dropdown does. A popup keeps the arrow keys and the d-pad inside itself, so when you open one with a keyboard or a gamepad, give focus to something in it with `_ui.GrabFocus`.
+
+To animate a popup, put it in a [transition](#transition).
+
+## Transition
+
+A group that takes time to open and to close. Put it every frame, and put what's in it while it's visible:
+
+```csharp
+Transition t = Transition.Push(_isPaused, openDuration: 250, closeDuration: 150);
+t.SlideFrom = new Vector2(0f, 40f);
+if (t.IsVisible) {
+    MenuPanel.Push();
+    Button resume = Button.Put("Resume");
+    if (t.JustOpened) _ui.GrabFocus(resume);
+    if (resume.Clicked) _isPaused = false;
+    MenuPanel.Pop();
+}
+Transition.Pop();
+```
+
+`IsVisible` stays true until it's done closing. While it closes, the pointer goes through it and it gives up the focus, so the player can already use what's behind it. If your variable changes in the middle, it turns around from where it is.
+
+It fades by default. `Fades` turns that off, and `SlideFrom` is where it comes from. `Easing` changes both.
+
+It works with anything that takes a spot in the UI: a stack, a `MenuPanel`, a [floating window](../layout/README.md#floatingwindow) or a popup. A popup follows the transition it's put in, and its darkened background fades too:
+
+```csharp
+Transition t = Transition.Push(_confirmOpen);
+if (t.IsVisible) {
+    Popup.Push(ref _confirmOpen, modal: true);
+    Label.Put("Quit the game?");
+    if (Button.Put("Yes").Clicked) Exit();
+    Popup.Pop();
+}
+Transition.Pop();
+```
+
+In a stack, it takes its whole room as long as it's visible. What's around it doesn't slide out of the way.
+
+### One part after the other
+
+`At` tells how far one part of the opening is, from 0 to 1. It takes when the part starts and how long it lasts, in milliseconds. Here the rows of a list show up one by one:
+
+```csharp
+Transition t = Transition.Push(_bagOpen, openDuration: 600, closeDuration: 200);
+t.Fades = false;
+if (t.IsVisible) {
+    Vertical.Push();
+    for (int i = 0; i < _items.Length; i++) {
+        float shown = t.At(i * 50, 250);
+        Vertical row = Vertical.Push(id: i);
+        row.Opacity = shown;
+        row.DrawOffset = new Vector2(0f, (1f - shown) * 12f);
+        Label.Put(_items[i]);
+        Vertical.Pop();
+    }
+    Vertical.Pop();
+}
+Transition.Pop();
+```
+
+Closing plays the same thing backward, over the close duration. The menus of the [sea chart example](https://github.com/Apostolique/Apos.Gui/tree/main/Example/SeaChart) are made this way.

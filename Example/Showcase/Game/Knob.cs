@@ -25,7 +25,7 @@ namespace GameProject {
                 Turn(-Interaction.Delta.Y / 200f);
             }
             // Checked while focused so that left and right turn the knob instead of moving the focus.
-            if (IsFocused) {
+            if (IsFocused && !IMGUI.IsInDisabled(this)) {
                 if (Root.Bindings.MoveLeft.Pressed()) Turn(-0.05f);
                 if (Root.Bindings.MoveRight.Pressed()) Turn(0.05f);
             }

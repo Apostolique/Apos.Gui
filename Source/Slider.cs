@@ -61,7 +61,7 @@ namespace Apos.Gui {
                 }
                 Value = MathHelper.Clamp(value, Min, Max);
             }
-            if (IsFocused) {
+            if (IsFocused && !IMGUI.IsInDisabled(this)) {
                 if (Root.Bindings.MoveLeft.Pressed()) Slide(-1);
                 if (Root.Bindings.MoveRight.Pressed()) Slide(1);
             }

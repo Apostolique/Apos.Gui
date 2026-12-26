@@ -23,6 +23,8 @@ namespace Apos.Gui {
         public static RectangleF Move(RectangleF r, Vector2 by) => new(r.X + by.X, r.Y + by.Y, r.Width, r.Height);
 
         public static void UpdateInput(IComponent c, GameTime gameTime) {
+            if (c.IgnoresInput) return;
+
             Vector2 offset = OffsetOf(c);
             if (offset == Vector2.Zero) {
                 c.UpdateInput(gameTime);
@@ -36,26 +38,26 @@ namespace Apos.Gui {
             ui.InputOffset = before;
         }
         public static void Draw(IComponent c, GameTime gameTime) {
-            if (c is not IParent p) {
-                c.Draw(gameTime);
-                return;
-            }
-
-            float opacity = p.Opacity;
+            IParent? p = c as IParent;
+            float opacity = (p?.Opacity ?? 1f) * FadeOf(c);
             if (!(opacity > 0f)) return;
 
-            Vector2 offset = p.DrawOffset;
+            Vector2 offset = OffsetOf(c);
             if (offset == Vector2.Zero && opacity >= 1f) {
                 c.Draw(gameTime);
                 return;
             }
 
             IMGUI ui = c.Root;
-            int moved = ui.MoveGroup(p, offset);
+            int moved = p != null ? ui.MoveGroup(p, offset) : 0;
             float before = ui.PushOpacity(opacity);
             c.Draw(gameTime);
             ui.PopOpacity(opacity, before);
-            ui.MoveBack(moved);
+            if (p != null) ui.MoveBack(moved);
+        }
+        /// <summary>How opaque being disabled makes a component. What's in a disabled parent already fades with it.</summary>
+        public static float FadeOf(IComponent c) {
+            return c.IsDisabled && (c.Parent == null || !IMGUI.IsInDisabled(c.Parent)) ? Theme.DisabledOpacity : 1f;
         }
     }
 }

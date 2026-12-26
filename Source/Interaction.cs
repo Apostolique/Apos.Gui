@@ -46,7 +46,7 @@ namespace Apos.Gui {
         public InteractionSource Source { get; private set; } = InteractionSource.None;
 
         /// <summary>True on the frame a press is released inside the component.</summary>
-        public bool Clicked => IsThisFrame(_clickFrame);
+        public bool Clicked => IsThisFrame(_clickFrame) && !IsDisabled;
         /// <summary>True on the frame a press starts.</summary>
         public bool JustPressed => IsThisFrame(_pressFrame);
         /// <summary>True on the frame a press ends, clicked or not.</summary>
@@ -84,6 +84,8 @@ namespace Apos.Gui {
         /// uses drags itself, like a slider.
         /// </summary>
         public bool KeepsDrag { get; set; } = false;
+        /// <summary>Whether it still works when its component is disabled. A stack turns it on for its scrollbar, so the player can still read what's in it.</summary>
+        public bool WorksDisabled { get; set; } = false;
 
         /// <summary>
         /// Processes this frame's input for a component. Parents call their children's UpdateInput from the top of the draw order down,
@@ -101,10 +103,16 @@ namespace Apos.Gui {
 
             // Components check from the top of the draw order down, so the first one under the mouse takes the pointer.
             IComponent? capture = ui.MouseCapture;
-            Hovered = mouseInside && (capture == owner || capture == null && Track.MouseCondition.IsUnique(MouseSensor.Pointer));
-            if (Hovered) {
+            bool isOver = mouseInside && (capture == owner || capture == null && Track.MouseCondition.IsUnique(MouseSensor.Pointer));
+            if (isOver) {
                 Track.MouseCondition.Consume(MouseSensor.Pointer);
             }
+            if (IsDisabled) {
+                Release();
+                Block(ui, hit, isOver);
+                return;
+            }
+            Hovered = isOver;
 
             Vector2 old = Position;
             if (Source == InteractionSource.None) {
@@ -151,12 +159,43 @@ namespace Apos.Gui {
 
             _hover.Target = Hovered ? 1f : 0f;
             _press.Target = Pressed && Inside ? 1f : 0f;
+            if (Hovered || Pressed) ui.Watch(this);
         }
 
         /// <summary>Drops the current press without clicking.</summary>
         public void Cancel() {
             if (Pressed) {
                 End(false);
+            }
+        }
+
+        /// <summary>Lets go of everything, and keeps the rest of the press from what's around and from the game.</summary>
+        internal void Release() {
+            if (Pressed) {
+                IMGUI ui = _owner!.Root;
+                InteractionSource source = Source;
+                End(false);
+                if (source == InteractionSource.Mouse) ui.ConsumeUntilReleased(ui.Bindings.MouseInteraction);
+                else if (source == InteractionSource.Button) ui.ConsumeUntilReleased(ui.Bindings.ButtonInteraction);
+                else ui.SpendTouch(_touchId, _owner);
+            }
+            Hovered = false;
+            Inside = false;
+            Delta = Vector2.Zero;
+            _hover.Target = 0f;
+            _press.Target = 0f;
+        }
+        /// <summary>Takes the presses that land on a disabled component without reacting to them.</summary>
+        private void Block(IMGUI ui, RectangleF hit, bool isOver) {
+            Bindings bindings = ui.Bindings;
+            if (isOver && bindings.MouseInteraction.Pressed(false)) {
+                ui.ConsumeUntilReleased(bindings.MouseInteraction);
+            }
+            if (UsesTouch && bindings.UsesPointer && TryClaimTouch(ui, hit, out TouchLocation touch)) {
+                ui.HoldTouch(touch, _owner!, null);
+            }
+            if (UsesFocusButton && _owner!.IsFocused && bindings.ButtonInteraction.Pressed(false)) {
+                ui.ConsumeUntilReleased(bindings.ButtonInteraction);
             }
         }
 
@@ -209,6 +248,10 @@ namespace Apos.Gui {
         }
 
         private bool IsThisFrame(uint frame) => frame != 0 && _owner != null && frame == _owner.Root.CurrentFrame;
+
+        /// <summary>The component it belongs to, once that one got input.</summary>
+        internal IComponent? Owner => _owner;
+        private bool IsDisabled => !WorksDisabled && _owner != null && IMGUI.IsInDisabled(_owner);
 
         private IComponent? _owner;
         private int _touchId;

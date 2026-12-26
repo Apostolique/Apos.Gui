@@ -60,6 +60,17 @@ namespace Apos.Gui {
         /// Allows a component to float to the top so that it can be drawn on top.
         /// </summary>
         bool IsFloatable { get; set; }
+        /// <summary>
+        /// Shows this component, and everything in it, as something the player can't use right now. It fades by <see cref="Theme.DisabledOpacity"/>,
+        /// can't be pressed, and the focus skips it. A press on it doesn't reach what's behind it. If it already has the focus it keeps it,
+        /// so the player doesn't lose their place.
+        /// </summary>
+        bool IsDisabled { get => false; set { } }
+        /// <summary>
+        /// Leaves this component, and everything in it, out of the input and the focus as if it wasn't there. It draws the same.
+        /// For something that's going away. <see cref="Transition"/> sets it while it closes.
+        /// </summary>
+        bool IgnoresInput { get => false; set { } }
 
         /// <summary>
         /// A rectangle with the component's X, Y, Width, Height.

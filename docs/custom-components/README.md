@@ -44,7 +44,7 @@ public override void UpdateInput(GameTime gameTime) {
     if (Interaction.Pressed && Interaction.Source != InteractionSource.Button) {
         Value = MathHelper.Clamp(Value - Interaction.Delta.Y / 200f, 0f, 1f);
     }
-    if (IsFocused) {
+    if (IsFocused && !IMGUI.IsInDisabled(this)) {
         if (Root.Bindings.MoveLeft.Pressed()) Value = MathHelper.Clamp(Value - 0.05f, 0f, 1f);
         if (Root.Bindings.MoveRight.Pressed()) Value = MathHelper.Clamp(Value + 0.05f, 0f, 1f);
     }
@@ -52,6 +52,8 @@ public override void UpdateInput(GameTime gameTime) {
 ```
 
 Components get `UpdateInput` from the top of the draw order down, so the one drawn on top gets the mouse first. Reading the UI's `Bindings` through `Root` keeps your component working in [split screen](../input/README.md#split-screen). Consuming `MoveLeft` and `MoveRight` here is what stops them from also moving the focus.
+
+`Interaction` already does nothing while the knob is [disabled](../components/README.md#disabled-components). A disabled component can still have the focus though, so check `IMGUI.IsInDisabled` before you read the keys yourself.
 
 ### Dragging
 

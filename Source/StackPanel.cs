@@ -101,9 +101,9 @@ namespace Apos.Gui {
         /// </summary>
         public float ScrollbarRoom => _showsScrollbar ? ScrollbarThickness + ScrollbarGap : 0f;
         /// <summary>Dragging the scrollbar thumb.</summary>
-        public Interaction ScrollbarInteraction { get; } = new() { GrabsFocus = false, UsesFocusButton = false, KeepsDrag = true };
+        public Interaction ScrollbarInteraction { get; } = new() { GrabsFocus = false, UsesFocusButton = false, KeepsDrag = true, WorksDisabled = true };
         /// <summary>A touch drag that scrolls the stack. It starts between the children, or on one of them once <see cref="TakeDrag"/> takes it over.</summary>
-        public Interaction DragInteraction { get; } = new() { GrabsFocus = false, UsesFocusButton = false, UsesMouse = false };
+        public Interaction DragInteraction { get; } = new() { GrabsFocus = false, UsesFocusButton = false, UsesMouse = false, WorksDisabled = true };
 
         /// <summary>Draws this stack's scrollbar. Null uses <see cref="DefaultScrollbarLook"/>.</summary>
         public Action<StackPanel>? ScrollbarLook { get; set; }

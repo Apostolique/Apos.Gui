@@ -37,6 +37,10 @@ namespace Apos.Gui {
         public virtual bool IsFocusable { get; set; } = false;
         /// <inheritdoc/>
         public virtual bool IsFloatable { get; set; } = false;
+        /// <inheritdoc/>
+        public virtual bool IsDisabled { get; set; } = false;
+        /// <inheritdoc/>
+        public virtual bool IgnoresInput { get; set; } = false;
 
         /// <inheritdoc/>
         public virtual IParent? Parent { get; set; }

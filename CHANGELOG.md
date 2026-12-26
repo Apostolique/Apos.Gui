@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `IsDisabled` on every component, for something the player can't use right now
+- `Theme.DisabledOpacity` for how much disabled components fade
+- `Transition`, a group that takes time to open and to close
+- `IgnoresInput` on every component, which leaves it out of the input and the focus
+- `IMGUI.IsInDisabled` and `Interaction.WorksDisabled` for custom components
+
 ### Changed
 
 - A swipe in a pager keeps the speed of the finger when it lifts

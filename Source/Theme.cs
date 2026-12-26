@@ -22,6 +22,8 @@ namespace Apos.Gui {
         public static Color Accent { get; set; }
         /// <summary>Over everything under a modal popup.</summary>
         public static Color Backdrop { get; set; }
+        /// <summary>How opaque a disabled component is, from 0 to 1. Set it to 1 when your looks draw that themselves.</summary>
+        public static float DisabledOpacity { get; set; } = 0.4f;
         /// <summary>In UI units.</summary>
         public static float BorderThickness { get; set; }
         /// <summary>Corner radius of the built-in looks, in UI units.</summary>

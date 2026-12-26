@@ -88,6 +88,11 @@ namespace Apos.Gui {
                 d._focusSelected = d.IsOpen;
             }
 
+            if (d.IsOpen && IMGUI.IsInDisabled(d)) {
+                d.IsOpen = false;
+                ui.GrabFocus(d);
+            }
+
             if (d.IsOpen) {
                 bool open = true;
                 ui.PushId(d.Id);

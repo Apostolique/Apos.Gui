@@ -76,7 +76,7 @@ namespace Apos.Gui {
         /// Takes over drags that go sideways. On the first and the last page, a parent that can go that way gets the drag instead.
         /// </summary>
         public override Interaction? TakeDrag(Vector2 drag, bool evenAtEnd) {
-            if (Count < 2 || MathF.Abs(drag.X) <= MathF.Abs(drag.Y)) return null;
+            if (Count < 2 || IMGUI.IsInDisabled(this) || MathF.Abs(drag.X) <= MathF.Abs(drag.Y)) return null;
 
             return evenAtEnd || ClampPage(Selected - MathF.Sign(drag.X)) != Selected ? DragInteraction : null;
         }
@@ -85,7 +85,9 @@ namespace Apos.Gui {
         public override void UpdateInput(GameTime gameTime) {
             base.UpdateInput(gameTime);
 
-            if (Count > 1 && ListensToKeys()) {
+            bool isDisabled = IMGUI.IsInDisabled(this);
+            if (isDisabled) DragInteraction.Cancel();
+            if (Count > 1 && !isDisabled && ListensToKeys()) {
                 if (Root.Bindings.PrevPage.Pressed()) Turn(-1);
                 if (Root.Bindings.NextPage.Pressed()) Turn(1);
             }
@@ -258,6 +260,9 @@ namespace Apos.Gui {
                 _isSwiped = false;
                 _goal = selected;
                 _position.Target = selected;
+            } else if (IMGUI.IsIgnored(this)) {
+                // It doesn't hear about the end of a swipe.
+                _position.Target = _goal;
             }
 
             // Only the pages that show get put, so there's a second one during a slide.
@@ -282,7 +287,7 @@ namespace Apos.Gui {
             IComponent last = page.GetLast();
             for (IComponent c = page; c != last;) {
                 c = c.GetNext();
-                if (c.IsFocusable) {
+                if (IMGUI.CanFocus(c)) {
                     ui.GrabFocus(c);
                     return;
                 }

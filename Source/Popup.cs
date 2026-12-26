@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Apos.Input;
 using Microsoft.Xna.Framework;
@@ -11,6 +12,7 @@ namespace Apos.Gui {
     /// A stack that floats above the rest of the UI. It's put at the root, so no parent clips it, and it gets input first.
     /// Opens under an anchor rectangle, or above it when there isn't room, or in the middle of the screen without one.
     /// Dropdowns and dialogs are made of it.
+    /// Inside a <see cref="Transition"/>, it opens and closes with it. That one sets its Opacity and its DrawOffset then.
     /// </summary>
     public class Popup : Vertical {
         /// <inheritdoc/>
@@ -64,6 +66,7 @@ namespace Apos.Gui {
                 _dismissed = true;
             }
             if (!bindings.UsesPointer) {
+                _dismissed &= !IMGUI.IsInDisabled(this);
                 return;
             }
 
@@ -77,6 +80,8 @@ namespace Apos.Gui {
                 }
                 _dismissed |= outside;
             }
+
+            _dismissed &= !IMGUI.IsInDisabled(this);
 
             // Whatever is under the popup shouldn't react to it. A modal popup covers the whole screen.
             bool covers = Modal || Clip.Contains(mouse);
@@ -97,6 +102,17 @@ namespace Apos.Gui {
         public override void UpdatePrefSize(GameTime gameTime) {
             base.UpdatePrefSize(gameTime);
             PrefWidth = MathF.Max(PrefWidth, MinWidth);
+
+            if (_transitions.Count == 0) return;
+            float opacity = 1f;
+            Vector2 offset = Vector2.Zero;
+            foreach (Transition t in _transitions) {
+                opacity *= t.Opacity;
+                offset += t.DrawOffset;
+            }
+            Opacity = opacity;
+            // The anchor already moves with what it's on.
+            DrawOffset = Anchor == null ? offset : Vector2.Zero;
         }
         /// <inheritdoc/>
         public override void UpdateLayout(GameTime gameTime) {
@@ -195,6 +211,18 @@ namespace Apos.Gui {
         /// <summary>Backs <see cref="Dismissed"/>. Cleared at the start of every frame.</summary>
         protected bool _dismissed = false;
 
+        /// <summary>The transitions it was put in. It's at the root, so it has to follow them by itself.</summary>
+        private readonly List<Transition> _transitions = [];
+        private void Follow(IParent from) {
+            _transitions.Clear();
+            for (IParent? p = from; p != null; p = p.Parent) {
+                if (p is Transition t) _transitions.Add(t);
+                // A popup in a popup follows what the first one follows.
+                if (p is Popup outer) _transitions.AddRange(outer._transitions);
+            }
+            if (_transitions.Count > 0) IgnoresInput = _transitions.Exists(t => t.IgnoresInput);
+        }
+
         /// <summary>
         /// Opens the popup. Put its content after this, then call <see cref="Pop"/>.
         /// Sets isOpen to false on a frame where it got dismissed, so you can stop putting it.
@@ -207,11 +235,13 @@ namespace Apos.Gui {
         /// <param name="file">The caller's file. The same line in two files gives two different ids.</param>
         public static Popup Push(ref bool isOpen, RectangleF? anchor = null, bool modal = false, [CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") {
             IMGUI ui = GuiHelper.CurrentIMGUI;
+            IParent from = ui.CurrentParent;
             ui.Push(ui);
 
             Popup a = IMGUI.Push(id, isAbsoluteId, file, id => new Popup(id));
             a.Anchor = anchor;
             a.Modal = modal;
+            a.Follow(from);
             if (a.Dismissed) {
                 isOpen = false;
             }
