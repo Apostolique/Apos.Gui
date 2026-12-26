@@ -385,6 +385,80 @@ namespace Apos.Gui.Tests {
             Assert.False(b.Clicked);
         }
 
+        [Fact]
+        public void APopupClosesOnAPressOutsideByDefault() {
+            bool open = true;
+            Action build = PopupWith(() => open, v => open = v, false, out _);
+
+            Frame(build);
+            Drag(build, new Vector2(5f, 5f));
+            Frame(build);
+
+            Assert.False(open);
+        }
+
+        [Fact]
+        public void APopupCanWaitForATapOutside() {
+            bool open = true;
+            Action build = PopupWith(() => open, v => open = v, true, out Func<Popup> popup);
+            Vector2 outside = new(5f, 5f);
+
+            // A swipe that starts outside, even one that comes back.
+            Frame(build);
+            Drag(build, outside, outside + new Vector2(50f, 0f), outside);
+            Lift(build);
+            Frame(build);
+            Assert.True(open);
+
+            // A tap inside, and one that slides in from right outside.
+            Drag(build, popup().Bounds.Center);
+            Lift(build);
+            Frame(build);
+            Assert.True(open);
+            Vector2 edge = new(popup().Left - 2f, popup().Bounds.Center.Y);
+            Drag(build, edge, edge + new Vector2(5f, 0f));
+            Lift(build);
+            Frame(build);
+            Assert.True(open);
+
+            Drag(build, outside, outside + new Vector2(3f, 0f));
+            Assert.True(open);
+            Lift(build);
+            Assert.False(open);
+        }
+
+        [Fact]
+        public void AMouseTapOutsideClosesAPopupThatWaitsForIt() {
+            bool open = true;
+            Action build = PopupWith(() => open, v => open = v, true, out _);
+            Vector2 outside = new(5f, 5f);
+
+            Frame(build);
+            Mouse(build, outside, ButtonState.Pressed);
+            Mouse(build, outside + new Vector2(50f, 0f), ButtonState.Pressed);
+            Mouse(build, outside + new Vector2(50f, 0f), ButtonState.Released);
+            Assert.True(open);
+
+            Mouse(build, outside, ButtonState.Pressed);
+            Assert.True(open);
+            Mouse(build, outside, ButtonState.Released);
+            Assert.False(open);
+        }
+
+        private static Action PopupWith(Func<bool> isOpen, Action<bool> setOpen, bool tap, out Func<Popup> popup) {
+            Popup p = null!;
+            popup = () => p;
+            return () => {
+                bool open = isOpen();
+                if (!open) return;
+                p = Popup.Push(ref open);
+                if (tap) p.CloseOnOutsideTap = true;
+                Button.Put("Yes");
+                Popup.Pop();
+                setOpen(open);
+            };
+        }
+
         /// <summary>Follows a sideways drag, from wherever in it the finger landed.</summary>
         private class Tray(long id) : ListParent(id) {
             public Interaction Drag { get; } = new() { UsesMouse = false };

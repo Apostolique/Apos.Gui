@@ -184,4 +184,10 @@ if (_confirmOpen) {
 
 ![A popup asking "Quit the game?" with "Yes" and "No" buttons, over a darkened menu](popup.png)
 
-Pressing outside of it or pressing back sets your variable to false. The popup consumes back until it's released, so the same press doesn't also close the menu under it when your game reads `_ui.Bindings.Back`. `modal: true` darkens the screen and blocks everything under it. You can pass an `anchor` rectangle to open it next to something, the way the dropdown does. A popup keeps the arrow keys and the d-pad inside itself, so when you open one with a keyboard or a gamepad, give focus to something in it with `_ui.GrabFocus`.
+Pressing outside of it or pressing back sets your variable to false. The popup consumes back until it's released, so the same press doesn't also close the menu under it when your game reads `_ui.Bindings.Back`. With `CloseOnOutsideTap`, it waits for a whole tap outside instead: pressed and released without moving far enough to be a [drag](../input/README.md#touch). That's useful on a touch screen when a swipe can start next to the popup.
+
+```csharp
+Popup.Push(ref _bookOpen).CloseOnOutsideTap = true;
+```
+
+`modal: true` darkens the screen and blocks everything under it. You can pass an `anchor` rectangle to open it next to something, the way the dropdown does. A popup keeps the arrow keys and the d-pad inside itself, so when you open one with a keyboard or a gamepad, give focus to something in it with `_ui.GrabFocus`.

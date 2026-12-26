@@ -29,9 +29,15 @@ namespace Apos.Gui {
         public bool Modal { get; set; }
         /// <summary>A press outside the popup and its anchor dismisses it.</summary>
         public bool CloseOnOutsidePress { get; set; } = true;
+        /// <summary>
+        /// Waits for a whole tap before it dismisses: pressed and released outside the popup and its anchor, without moving past
+        /// <see cref="IMGUI.DragThreshold"/>. That way a swipe that starts outside doesn't close it. Works the same with the mouse.
+        /// Takes the place of <see cref="CloseOnOutsidePress"/> when it's on.
+        /// </summary>
+        public bool CloseOnOutsideTap { get; set; } = false;
         /// <summary>The popup is at least this wide, in UI units.</summary>
         public float MinWidth { get; set; }
-        /// <summary>True on a frame where something asked the popup to close: a press outside it, or <see cref="Bindings.Back"/>.</summary>
+        /// <summary>True on a frame where something asked the popup to close: a press or a tap outside it, or <see cref="Bindings.Back"/>.</summary>
         public bool Dismissed => _dismissed;
 
         /// <summary>Draws this popup under its content. Null uses <see cref="DefaultLook"/>.</summary>
@@ -59,7 +65,9 @@ namespace Apos.Gui {
             }
 
             Vector2 mouse = ui.Mouse;
-            if (CloseOnOutsidePress) {
+            if (CloseOnOutsideTap) {
+                _dismissed |= UpdateOutsideTap();
+            } else if (CloseOnOutsidePress) {
                 bool outside = bindings.MouseInteraction.Pressed(false) && IsOutside(mouse);
                 foreach (TouchLocation t in InputHelper.NewTouch) {
                     outside |= Input.TouchCondition.Pressed(t) && Track.TouchCondition.IsUnique(t.Id) && IsOutside(ui.ToUI(t.Position));
@@ -128,6 +136,53 @@ namespace Apos.Gui {
 
         /// <summary>Whether a position in UI coordinates is outside both the popup and its anchor.</summary>
         protected bool IsOutside(Vector2 p) => !Clip.Contains(p) && !(Anchor?.Contains(p) ?? false);
+
+        /// <summary>Follows a press that started outside until it lifts or turns into a drag.</summary>
+        /// <returns>True on the frame it ends as a tap.</returns>
+        private bool UpdateOutsideTap() {
+            IMGUI ui = Root;
+            ICondition button = ui.Bindings.MouseInteraction;
+
+            if (_tap == InteractionSource.None) {
+                _tapStart = InputHelper.NewMouse.Position.ToVector2();
+                if (button.Pressed(false) && IsOutside(ui.ToUI(_tapStart))) {
+                    _tap = InteractionSource.Mouse;
+                    return false;
+                }
+                foreach (TouchLocation t in InputHelper.NewTouch) {
+                    if (Input.TouchCondition.Pressed(t) && Track.TouchCondition.IsUnique(t.Id) && IsOutside(ui.ToUI(t.Position))) {
+                        (_tap, _tapId, _tapStart) = (InteractionSource.Touch, t.Id, t.Position);
+                        break;
+                    }
+                }
+                return false;
+            }
+
+            Vector2 screen = InputHelper.NewMouse.Position.ToVector2();
+            bool isDown, isReleased;
+            if (_tap == InteractionSource.Mouse) {
+                isDown = button.Held(false);
+                isReleased = button.Released(false);
+            } else {
+                bool isThere = InputHelper.NewTouch.FindById(_tapId, out TouchLocation touch) && InputHelper.IsActive;
+                isReleased = isThere && Input.TouchCondition.Released(touch);
+                isDown = isThere && !isReleased;
+                screen = touch.Position;
+            }
+
+            Vector2 at = ui.ToUI(screen);
+            bool isDrag = ui.IsDrag(at - ui.ToUI(_tapStart));
+            if (!isDown || isDrag) {
+                _tap = InteractionSource.None;
+            }
+            return isReleased && !isDrag && IsOutside(at);
+        }
+
+        /// <summary>What presses outside the popup, while it could still be a tap.</summary>
+        private InteractionSource _tap = InteractionSource.None;
+        private int _tapId;
+        /// <summary>In screen pixels.</summary>
+        private Vector2 _tapStart;
 
         /// <summary>Backs <see cref="Dismissed"/>. Cleared at the start of every frame.</summary>
         protected bool _dismissed = false;

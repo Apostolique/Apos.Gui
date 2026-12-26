@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - IMGUI.DragThreshold, how far a touch moves before it's a drag
 - IParent.TakeDrag, which lets a custom parent take over a touch from what it pressed
 - Interaction.KeepsDrag, for components that use drags themselves
+- Popup.CloseOnOutsideTap, which closes a popup on a whole tap outside instead of a press, so a swipe doesn't close it
 
 ### Changed
 

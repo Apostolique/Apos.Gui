@@ -511,6 +511,12 @@ namespace Apos.Gui {
             taker = null;
             return null;
         }
+        /// <summary>Whether a pointer moved too far to be a tap. In UI units.</summary>
+        internal bool IsDrag(Vector2 moved) {
+            float length = DragLength(moved);
+            return length > 0f && length * Scale >= DragThreshold;
+        }
+        private static float DragLength(Vector2 moved) => MathF.Max(MathF.Abs(moved.X), MathF.Abs(moved.Y));
         private void HandOverDrags() {
             for (int i = _heldTouches.Count - 1; i >= 0; i--) {
                 HeldTouch held = _heldTouches[i];
@@ -525,8 +531,7 @@ namespace Apos.Gui {
                 }
 
                 Vector2 drag = ToUI(touch.Position) - held.Start;
-                float length = MathF.Max(MathF.Abs(drag.X), MathF.Abs(drag.Y));
-                if (held.Holder!.KeepsDrag || length <= 0f || length * Scale < DragThreshold) continue;
+                if (held.Holder!.KeepsDrag || !IsDrag(drag)) continue;
 
                 IParent? p = FindDragTaker(held.Owner, drag, false, out Interaction? taker) ?? FindDragTaker(held.Owner, drag, true, out taker);
                 if (p == null) continue;
@@ -540,7 +545,7 @@ namespace Apos.Gui {
                     _heldTouches.Add(new HeldTouch(held.Id, held.Start, held.Owner, null));
                     Track.TouchCondition.Consume(held.Id);
                 } else {
-                    taker.TakeTouch(p, held.Id, held.Start + drag * (DragThreshold / Scale / length));
+                    taker.TakeTouch(p, held.Id, held.Start + drag * (DragThreshold / Scale / DragLength(drag)));
                 }
             }
         }
