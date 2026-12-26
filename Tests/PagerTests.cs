@@ -642,6 +642,39 @@ namespace Apos.Gui.Tests {
             Assert.Equal(1, _selected);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ThePagesCanFadeAsTheySlide(bool fades) {
+            _more = () => _pager.FadePages = fades;
+            Frame();
+            Assert.Equal(1f, OpacityOf(0));
+            Press(_center);
+            Move(-100f);
+            Assert.Equal(fades ? 0.75f : 1f, OpacityOf(0), 3);
+            Assert.Equal(fades ? 0.25f : 1f, OpacityOf(1), 3);
+            Move(-50f);
+            Lift();
+
+            // The old page is almost gone by the time it isn't put anymore.
+            float last = 1f;
+            _more += () => last = _buttons[0] != null ? OpacityOf(0) : last;
+            Wait();
+            Assert.Null(_buttons[0]);
+            Assert.Equal(1f, OpacityOf(1));
+            Assert.InRange(last, fades ? 0f : 1f, fades ? 0.05f : 1f);
+        }
+
+        [Fact]
+        public void APullPastTheEndDoesntFadeThePage() {
+            _more = () => _pager.FadePages = true;
+            Frame();
+            Press(_center);
+            Move(200f);
+            Assert.True(_pager.Position < 0f);
+            Assert.Equal(1f, OpacityOf(0));
+        }
+
         [Fact]
         public void FewerPagesThanSelectedAndNoPagesAreFine() {
             _selected = 2;
@@ -771,6 +804,7 @@ namespace Apos.Gui.Tests {
             _more?.Invoke();
         }
 
+        private float OpacityOf(int page) => _buttons[page]!.Parent!.Opacity;
         private void Press(Vector2 at) {
             _id++;
             _touch = at;

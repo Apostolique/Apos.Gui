@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - Pager.SwipeArea, which lets a swipe start anywhere in the pager's popup or window, or anywhere on the screen
+- Pager.FadePages, which fades the pages as they slide
 - Scrolls on stacks, which turns their scrolling off
 
 ### Fixed

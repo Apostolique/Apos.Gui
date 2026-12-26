@@ -47,6 +47,12 @@ namespace Apos.Gui {
         /// <summary>How a page's components line up from left to right.</summary>
         public CrossAlign Align { get; set; } = CrossAlign.Start;
 
+        /// <summary>
+        /// Fades the pages in and out as they slide. When <see cref="ListParent.ClipChildren"/> is off and there's empty space next to the pager,
+        /// the old page would otherwise still show at the end of the slide and then vanish. It sets the <see cref="ListParent.Opacity"/> of the pages.
+        /// </summary>
+        public bool FadePages { get; set; } = false;
+
         /// <summary>A swipe that ends at this speed goes to the next page however short it is, in UI units per second.</summary>
         public float FlickSpeed { get; set; } = 500f;
         /// <summary>A slower swipe goes to the next page once it moved this much of the pager's width, from 0 to 1. Otherwise it springs back.</summary>
@@ -132,9 +138,13 @@ namespace Apos.Gui {
 
         /// <summary>Moves the pages to where the slide is.</summary>
         private void PlacePages() {
+            // A pull past the ends doesn't bring another page in, so nothing fades.
+            float inside = MathHelper.Clamp(Position, 0f, Math.Max(Count - 1, 0));
             foreach (IComponent c in _children) {
                 if (c is Vertical page) {
-                    page.DrawOffset = new Vector2((_first + c.Index - Position) * _stride, 0f);
+                    int index = _first + c.Index;
+                    page.DrawOffset = new Vector2((index - Position) * _stride, 0f);
+                    page.Opacity = FadePages ? MathHelper.Clamp(1f - MathF.Abs(index - inside), 0f, 1f) : 1f;
                 }
             }
         }

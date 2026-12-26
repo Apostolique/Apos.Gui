@@ -197,6 +197,16 @@ With more than one pager on the screen:
 * A swipe on a popup or a floating window never turns a page behind it. Next to it, the swipe can. A modal popup covers the whole screen, so nothing behind it gets a swipe.
 * When a popup's pager uses `SwipeArea.Screen`, it gets every sideways swipe, even the ones that start on a pager behind the popup.
 
+### Fading the pages
+
+A pager cuts its pages at its edges. When there's empty space around it, you can let them slide out of it instead by turning off [`ClipChildren`](../layout/README.md#clipping) on the pager and on the parents around it. The old page then still shows next to the new one when the slide ends, and it vanishes. `FadePages` fades it on the way out while the new one fades in:
+
+```csharp
+Pager p = Pager.Put(ref _chapter, _chapters.Length, Chapter);
+p.ClipChildren = false;
+p.FadePages = true;
+```
+
 ### Pages that come and go
 
 Only the pages that show get put. A page that's off screen starts over when it comes back, so keep what it has to remember in your own variables.

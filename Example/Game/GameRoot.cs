@@ -114,6 +114,9 @@ namespace GameProject {
             p.Align = CrossAlign.Center;
             // A swipe can start on the tabs, on the back button, or on the empty space around them.
             p.SwipeArea = SwipeArea.Window;
+            // The pages slide over the space around the pager, and fade so that they don't vanish at the end.
+            p.ClipChildren = false;
+            p.FadePages = true;
             BackButton();
             MenuPanel.Pop();
         }
