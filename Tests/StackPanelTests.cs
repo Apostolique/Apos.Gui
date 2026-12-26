@@ -60,6 +60,26 @@ namespace Apos.Gui.Tests {
         }
 
         [Fact]
+        public void ScrollingCanBeTurnedOff() {
+            var (v, _, _) = Stack(Orientation.Vertical, CrossAlign.Start);
+            var size = new Vector2(110f, 50f);
+            Layout(v, size);
+            v.OffsetY = -20f;
+            GuiHelper.Clock.TotalMS += 10000;
+            Layout(v, size);
+            Assert.Equal(-20f, v.OffsetY, 3);
+
+            v.Scrolls = false;
+            Layout(v, size);
+            v.OffsetY = -30f;
+            GuiHelper.Clock.TotalMS += 10000;
+            Layout(v, size);
+            Assert.False(v.CanScroll);
+            Assert.Equal(0f, v.OffsetY);
+            Assert.Equal(0f, v.ScrollbarRoom);
+        }
+
+        [Fact]
         public void AScrollThatKeepsItsSpeedStaysInsideTheContent() {
             var (v, _, _) = Stack(Orientation.Vertical, CrossAlign.Start);
             var size = new Vector2(110f, 50f);

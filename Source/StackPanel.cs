@@ -74,8 +74,13 @@ namespace Apos.Gui {
         public float FullHeight => MathF.Max(ContentSize.Y, Height);
         /// <summary><see cref="FullWidth"/> and <see cref="FullHeight"/> together.</summary>
         public Vector2 FullSize => new(FullWidth, FullHeight);
-        /// <summary>The children don't fit along the stack's direction.</summary>
-        public bool CanScroll => MainOf(ContentSize) > MainOf(Size) + 0.5f;
+        /// <summary>
+        /// Whether the stack scrolls when its children don't fit. When it's off, the ones that don't fit are cut, and drags go to the parents around it.
+        /// Neither the focus nor <see cref="OffsetXY"/> scrolls it then.
+        /// </summary>
+        public bool Scrolls { get; set; } = true;
+        /// <summary>The children don't fit along the stack's direction, and <see cref="Scrolls"/> is on.</summary>
+        public bool CanScroll => Scrolls && MainOf(ContentSize) > MainOf(Size) + 0.5f;
 
         /// <summary>How far one wheel notch scrolls, in UI units.</summary>
         public float ScrollIncrement { get; set; } = 50f;
@@ -156,13 +161,26 @@ namespace Apos.Gui {
 
         /// <summary>
         /// Takes over drags that go along the stack while it can scroll. At the end of its content, a parent that can scroll
-        /// that way gets the drag instead.
+        /// that way gets the drag instead. When it gets to the end during a drag, only a <see cref="Pager"/> gets the rest of it.
         /// </summary>
         public override Interaction? TakeDrag(Vector2 drag, bool evenAtEnd) {
             if (!CanScroll || MathF.Abs(MainOf(drag)) <= MathF.Abs(CrossOf(drag))) return null;
 
             bool hasRoom = MathF.Abs(ClampMain(MainOffset + MathF.Sign(MainOf(drag))) - MainOffset) > 0.5f;
             return hasRoom || evenAtEnd ? DragInteraction : null;
+        }
+
+        /// <summary>How far a touch at this position would drag the children past the end of the scroll. Zero when it doesn't.</summary>
+        internal Vector2 PastEnd(Vector2 at) {
+            // The start of a drag that was just taken over isn't saved yet.
+            float start = DragInteraction.JustPressed ? MainOffset : _scrollDragStart;
+            float offset = start + MainOf(at - DragInteraction.PressPosition);
+            return FromMainCross(offset - ClampMain(offset), 0f);
+        }
+        /// <summary>Scrolls all the way in a direction and lets go of the drag.</summary>
+        internal void EndDrag(Vector2 direction) {
+            SnapOffset(MainOf(direction) > 0f ? float.MaxValue : float.MinValue);
+            DragInteraction.Cancel();
         }
 
         /// <inheritdoc/>
@@ -287,11 +305,11 @@ namespace Apos.Gui {
 
         /// <summary>Keeps a sideways offset inside the scrollable range, from 0 down to how far the children overflow.</summary>
         protected virtual float ClampOffsetX(float x) {
-            return MathF.Min(MathF.Max(x, Width - ContentSize.X), 0f);
+            return Scrolls ? MathF.Min(MathF.Max(x, Width - ContentSize.X), 0f) : 0f;
         }
         /// <summary>Keeps a vertical offset inside the scrollable range, from 0 down to how far the children overflow.</summary>
         protected virtual float ClampOffsetY(float y) {
-            return MathF.Min(MathF.Max(y, Height - ContentSize.Y), 0f);
+            return Scrolls ? MathF.Min(MathF.Max(y, Height - ContentSize.Y), 0f) : 0f;
         }
 
         /// <summary>Jumps the offset along the stack's direction, for drags that should follow the pointer exactly.</summary>

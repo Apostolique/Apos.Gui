@@ -58,6 +58,15 @@ The stack gets at most 400 by 300. With enough items, it's 300 tall and scrolls,
 
 ![A list of items cut off at the top and the bottom, with a scrollbar on its right](scrolling.png)
 
+`Scrolls` turns it off. What doesn't fit is cut, and the mouse wheel and drags go to the parents around the stack:
+
+```csharp
+Horizontal row = Horizontal.Push();
+row.Scrolls = false;
+```
+
+Giving focus to a component that's cut doesn't bring it into view then, so only turn it off for a stack that has nothing important past its end.
+
 The scrollbar sits inside the stack's padding. While the stack scrolls, it keeps room for it beside the children, with `ScrollbarGap` between them.
 
 `ScrollIncrement` sets how far a wheel notch goes, `ShowScrollbar` hides the scrollbar, and `OffsetX` and `OffsetY` let you scroll from your own code.

@@ -37,7 +37,8 @@ namespace Apos.Gui {
         /// <summary>Centers the children when they're shorter than the panel. Otherwise keeps the offset inside the scrollable range.</summary>
         protected override float ClampOffsetY(float y) {
             float content = ContentSize.Y;
-            return content < Height ? (Height - content) / 2f : MathHelper.Clamp(y, Height - content, 0f);
+            if (content < Height) return (Height - content) / 2f;
+            return Scrolls ? MathHelper.Clamp(y, Height - content, 0f) : 0f;
         }
 
         /// <summary>The height from the last layout. A new height snaps the scroll instead of easing it.</summary>

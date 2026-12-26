@@ -521,6 +521,127 @@ namespace Apos.Gui.Tests {
             Assert.Equal((1, 1), (_selected, inWindow));
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ARowSlightlyTooWideDoesntStopTheSwipe(bool onAButton) {
+            RowOf(408f);
+            Wait();
+            Assert.True(_row.CanScroll);
+
+            Press(onAButton ? _buttons[0]!.Bounds.Center : _gap);
+            Move(-20f, -20f, -20f);
+            Assert.False(_row.DragInteraction.Pressed);
+            Assert.Equal(-8f, _row.OffsetX, 3);
+            // The row used the first 8 units, and the threshold takes 10 when it starts on a button.
+            Assert.Equal((onAButton ? 42f : 52f) / 400f, _pager.Position, 3);
+            Lift();
+
+            Assert.Equal(1, _selected);
+            Assert.Equal(0, _clicks);
+        }
+
+        [Fact]
+        public void ARowSlightlyTooWideDoesntStopASwipeThatLiftsRightAway() {
+            RowOf(408f);
+            Wait();
+            Press(_buttons[0]!.Bounds.Center);
+            _touch.X -= 60f;
+            Lift();
+            Assert.Equal(1, _selected);
+            Assert.Equal(0, _clicks);
+        }
+
+        [Fact]
+        public void ARowGetsItsDragBackWhenTheFingerComesBack() {
+            RowOf(500f);
+            Wait();
+            Press(_gap);
+            Move(-60f, -60f, -60f);
+            Assert.Equal(-100f, _row.OffsetX, 3);
+            Assert.Equal(80f / 400f, _pager.Position, 3);
+            Move(50f);
+            Assert.Equal(30f / 400f, _pager.Position, 3);
+            // The end of the row is 30 units further.
+            Move(50f);
+            Assert.True(_row.DragInteraction.Pressed);
+            Assert.False(_pager.DragInteraction.Pressed);
+            Assert.Equal(-80f, _row.OffsetX, 3);
+            // It can go back and forth in the same swipe.
+            Move(-60f);
+            Assert.True(_pager.DragInteraction.Pressed);
+            Assert.Equal(-100f, _row.OffsetX, 3);
+            Move(60f, 0f);
+            Lift();
+            Wait();
+            Assert.Equal(0, _selected);
+            Assert.Equal(0f, _pager.Position);
+            Assert.Equal(-80f, _row.OffsetX, 3);
+        }
+
+        [Fact]
+        public void ARowKeepsTheDragWhenThereIsNoPageThatWay() {
+            RowOf(408f);
+            Wait();
+            Press(_gap);
+            Move(-6f, 40f, 40f);
+            Assert.False(_pager.DragInteraction.Pressed);
+            Lift();
+            Assert.Equal(0, _selected);
+        }
+
+        [Fact]
+        public void ARowInAWiderRowDoesntSkipIt() {
+            Horizontal outer = null!;
+            _page = i => {
+                if (i > 0) return;
+                outer = Horizontal.Push();
+                Block.Put(300f, 100f);
+                RowOfButtons(320f);
+                Block.Put(300f, 100f);
+                Block.Pop();
+                Horizontal.Pop();
+            };
+            Wait();
+            Press(_gap);
+            Move(-60f, -60f);
+            Assert.Equal(-20f, _row.OffsetX, 3);
+            Assert.True(_row.DragInteraction.Pressed);
+            Assert.Equal((0f, 0f), (outer.OffsetX, _pager.Position));
+        }
+
+        [Fact]
+        public void ARowNextToThePagerPassesTheSwipeOnToo() {
+            _build = () => {
+                Dock.Put(0f, 0f, 400f, 300f).Fill = true;
+                Vertical.Push();
+                RowOfButtons(408f);
+                _pager = Pager.Put(ref _selected, 3, i => Label.Put($"Page {i}"));
+                _pager.SwipeArea = SwipeArea.Window;
+                Vertical.Pop();
+            };
+            Wait();
+            Press(_buttons[0]!.Bounds.Center);
+            Move(-20f, -20f, -20f);
+            Lift();
+            Assert.Equal(1, _selected);
+            Assert.Equal(0, _clicks);
+        }
+
+        [Fact]
+        public void ARowThatDoesntScrollLeavesTheWholeSwipeToThePager() {
+            _scrolls = false;
+            RowOf(600f);
+            Wait();
+            Assert.False(_row.CanScroll);
+            Press(_buttons[0]!.Bounds.Center);
+            Move(-20f, -20f);
+            Assert.Equal(30f / 400f, _pager.Position, 3);
+            Assert.Equal(0f, _row.OffsetX);
+            Lift();
+            Assert.Equal(1, _selected);
+        }
+
         [Fact]
         public void FewerPagesThanSelectedAndNoPagesAreFine() {
             _selected = 2;
@@ -562,6 +683,24 @@ namespace Apos.Gui.Tests {
             Assert.Equal(200f, p.Height);
         }
 
+        /// <summary>Puts a row in the first page, wider than the 400 units it gets.</summary>
+        private void RowOf(float width) => _page = i => {
+            if (i == 0) RowOfButtons(width);
+        };
+        /// <summary>Two buttons, with empty space between them.</summary>
+        private void RowOfButtons(float width) {
+            _row = Horizontal.Push();
+            _row.Scrolls = _scrolls;
+            _row.Spacing = 100f;
+            for (int j = 0; j < 2; j++) {
+                Block.Put((width - 100f) / 2f, 100f, id: j);
+                Button b = Button.Put("Card", id: j);
+                if (j == 0) _buttons[0] = b;
+                if (b.Clicked) _clicks++;
+            }
+            Horizontal.Pop();
+        }
+
         /// <summary>A popup in the middle of the screen with a pager, and other components under it.</summary>
         private class Book(SwipeArea area) {
             public bool IsOpen = true;
@@ -589,6 +728,22 @@ namespace Apos.Gui.Tests {
                 if (Button.Clicked) Clicks++;
                 Popup.Pop();
             }
+        }
+
+        [Fact]
+        public void APageThatDoesntFitKeepsItsSizeDuringTheSlide() {
+            RowOf(500f);
+            Wait();
+            Assert.Equal(400f, _row.Width);
+            Horizontal row = _row;
+            foreach (int page in new[] { 1, 0 }) {
+                _selected = page;
+                for (int i = 0; i < 40; i++) {
+                    Frame();
+                    if (row.Parent != null || _row != row) Assert.Equal(400f, _row.Width);
+                }
+            }
+            Assert.NotSame(row, _row);
         }
 
         /// <summary>Three pages in a 400 by 300 area, each with a button or more.</summary>
@@ -666,6 +821,10 @@ namespace Apos.Gui.Tests {
         private Action? _more;
         private Action<int>? _page;
         private Pager _pager = null!;
+        private Horizontal _row = null!;
+        private bool _scrolls = true;
+        /// <summary>Between the buttons of the rows, at the start of their scroll.</summary>
+        private readonly Vector2 _gap = new(200f, 50f);
         private readonly Button?[] _buttons = new Button?[3];
 
         private readonly Vector2 _center = new(200f, 200f);

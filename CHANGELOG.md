@@ -9,10 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Added
 
 - Pager.SwipeArea, which lets a swipe start anywhere in the pager's popup or window, or anywhere on the screen
+- Scrolls on stacks, which turns their scrolling off
 
 ### Fixed
 
 - The end of a touch on a component reaching your game
+- A swipe on a stack that's slightly too wide not turning the page of the pager around it
+- A page that's too big for its pager changing size during a slide
 
 ## [3.3.0-alpha] - 2026-12-25
 

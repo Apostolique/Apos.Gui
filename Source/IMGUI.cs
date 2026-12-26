@@ -551,7 +551,7 @@ namespace Apos.Gui {
             return AskParents(held.Owner, around, drag, false, out taker) ?? AskParents(held.Owner, around, drag, true, out taker);
         }
         /// <summary>Asks a component and its parents, from the closest one up, then a pager that isn't one of them.</summary>
-        private static IParent? AskParents(IComponent from, Pager? around, Vector2 drag, bool evenAtEnd, out Interaction? taker) {
+        private static IParent? AskParents(IComponent? from, Pager? around, Vector2 drag, bool evenAtEnd, out Interaction? taker) {
             for (IComponent? c = from; c != null; c = c.Parent) {
                 if (c is IParent p) {
                     taker = p.TakeDrag(drag, evenAtEnd);
@@ -636,30 +636,68 @@ namespace Apos.Gui {
                     Track.TouchCondition.Consume(held.Id);
                     if (held.Role == TouchRole.Spent) continue;
                 }
-                if (!isThere || !_activeComponents.TryGetValue(held.Owner.Id, out IComponent? c) || c != held.Owner) {
-                    _heldTouches.RemoveAt(i);
-                    continue;
-                }
-
-                Vector2 drag = ToUI(touch.Position) - held.Start;
-                if (held.Holder is { KeepsDrag: true } || !IsDrag(drag)) continue;
-
-                IParent? p = FindDragTaker(held, drag, out Interaction? taker);
-                if (p == null) continue;
-
+                // Letting go of a touch forgets it, so what comes next gets added after.
                 _heldTouches.RemoveAt(i);
-                if (taker == held.Holder) continue;
+                if (!isThere || !IsActive(held.Owner)) continue;
 
+                Vector2 at = ToUI(touch.Position);
+                HeldTouch? next = held.Role switch {
+                    TouchRole.Scroll => FollowScroll(held, at),
+                    TouchRole.Rest => FollowRest(held, at),
+                    _ => FollowPress(held, at),
+                };
+                if (next != null) _heldTouches.Add(next.Value);
+            }
+        }
+        /// <summary>Hands a press over once it's a drag that a parent wants.</summary>
+        /// <returns>What the touch does next, or null when there's nothing left to follow.</returns>
+        private HeldTouch? FollowPress(HeldTouch held, Vector2 at) {
+            Vector2 drag = at - held.Start;
+            if (held.Holder is { KeepsDrag: true } || !IsDrag(drag)) return held;
+
+            IParent? p = FindDragTaker(held, drag, out Interaction? taker);
+            if (p == null) return held;
+
+            if (taker != held.Holder) {
                 held.Holder?.Cancel();
                 if (taker!.Pressed) {
                     // Another finger already drags it. Nobody gets this one, and neither does the game.
-                    _heldTouches.Add(held with { Holder = null, Role = TouchRole.Spent });
                     Track.TouchCondition.Consume(held.Id);
-                } else {
-                    taker.TakeTouch(p, held.Id, held.Start + drag * (DragThreshold / Scale / DragLength(drag)) - DrawGroup.TotalOffset(p));
+                    return held with { Holder = null, Role = TouchRole.Spent };
                 }
+                taker.TakeTouch(p, held.Id, held.Start + drag * (DragThreshold / Scale / DragLength(drag)) - DrawGroup.TotalOffset(p));
             }
+            return p is StackPanel s && taker == s.DragInteraction ? FollowScroll(held with { Owner = s, Holder = taker, Role = TouchRole.Scroll }, at) : null;
         }
+        /// <summary>
+        /// Hands the rest of a drag to a pager when the stack it scrolls reaches its end. Another stack doesn't get it,
+        /// otherwise a list would drag the one around it along.
+        /// </summary>
+        private HeldTouch? FollowScroll(HeldTouch held, Vector2 at) {
+            StackPanel s = (StackPanel)held.Owner;
+            Vector2 past = s.PastEnd(at - DrawGroup.TotalOffset(s));
+            if (DragLength(past) <= 0.5f) return held;
+
+            Pager? around = IsOnPager(s, past) ? null : FindPager(held, past, false);
+            IParent? p = AskParents(s.IsFloatable ? null : s.Parent, around, past, false, out Interaction? taker);
+            if (p is not Pager || taker!.Pressed) return held;
+
+            s.EndDrag(past);
+            taker.TakeTouch(p, held.Id, at - past - DrawGroup.TotalOffset(p));
+            return held with { Owner = p, Holder = taker, Role = TouchRole.Rest, Lender = s, End = at - past, Past = past };
+        }
+        /// <summary>Gives the drag back to the stack when the finger comes back to where the stack reached its end.</summary>
+        private HeldTouch? FollowRest(HeldTouch held, Vector2 at) {
+            StackPanel s = held.Lender!;
+            // The page the stack was in can be gone by now.
+            if (!IsActive(s)) return null;
+            if (Vector2.Dot(at - held.End, held.Past) >= 0f || s.DragInteraction.Pressed) return held;
+
+            ((Pager)held.Owner).UndoSwipe();
+            s.DragInteraction.TakeTouch(s, held.Id, held.End - DrawGroup.TotalOffset(s));
+            return FollowScroll(held with { Owner = s, Holder = s.DragInteraction, Role = TouchRole.Scroll, Lender = null }, at);
+        }
+        private bool IsActive(IComponent c) => _activeComponents.TryGetValue(c.Id, out IComponent? active) && active == c;
         /// <summary>The offset of the groups that UpdateInput is in.</summary>
         internal Vector2 InputOffset { get; set; } = Vector2.Zero;
         /// <summary>Moves a parent and everything in it until <see cref="MoveBack"/>.</summary>
@@ -803,11 +841,22 @@ namespace Apos.Gui {
         private enum TouchRole {
             /// <summary>Presses a component, or nothing when there's no holder. It can still turn into a drag.</summary>
             Press,
+            /// <summary>Scrolls the stack that owns it.</summary>
+            Scroll,
+            /// <summary>Swipes the pager that owns it, after the stack it scrolled reached its end.</summary>
+            Rest,
             /// <summary>Only kept from the game.</summary>
             Spent
         }
         /// <summary>A touch, and where it landed in UI coordinates.</summary>
-        private readonly record struct HeldTouch(int Id, Vector2 Start, IComponent Owner, Interaction? Holder, TouchRole Role);
+        private readonly record struct HeldTouch(int Id, Vector2 Start, IComponent Owner, Interaction? Holder, TouchRole Role) {
+            /// <summary>The stack that gets the drag back if the finger turns around.</summary>
+            public StackPanel? Lender { get; init; }
+            /// <summary>Where the finger was when that stack reached its end.</summary>
+            public Vector2 End { get; init; }
+            /// <summary>Points past that end.</summary>
+            public Vector2 Past { get; init; }
+        }
         private readonly List<HeldTouch> _heldTouches = [];
         private bool _layoutAgain;
         private const int MaxLayoutPasses = 3;

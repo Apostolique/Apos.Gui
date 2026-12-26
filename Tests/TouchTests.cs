@@ -328,6 +328,13 @@ namespace Apos.Gui.Tests {
             Lift(Build);
             Assert.False(b.Clicked);
 
+            // It doesn't get passed on in the middle of a swipe, so a long list doesn't drag the one around it along.
+            Drag(Build, at, at + new Vector2(0f, -400f), at + new Vector2(0f, -500f));
+            Assert.True(inner.DragInteraction.Pressed);
+            Assert.Equal(0f, outer.OffsetY);
+            Drag(Build, at + new Vector2(0f, 200f));
+            Lift(Build);
+
             outer.OffsetY = -50f;
             for (int i = 0; i < 80; i++) Frame(Build);
             Assert.Equal(-50f, outer.OffsetY, 2);

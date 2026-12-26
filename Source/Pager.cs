@@ -114,15 +114,35 @@ namespace Apos.Gui {
             _stride = Width;
             foreach (IComponent c in _children) {
                 // A page keeps its own size while the pager eases to it, unless there's no room for the pager itself.
-                c.Bounds = new RectangleF(X, Y, Fit(Width, PrefWidth, c.PrefWidth), Fit(Height, PrefHeight, c.PrefHeight));
+                c.Bounds = new RectangleF(X, Y, Fit(Width, PrefWidth, c.PrefWidth, ref _maxWidth), Fit(Height, PrefHeight, c.PrefHeight, ref _maxHeight));
                 if (c.Index == 0) _stride = c.Width;
+            }
+            PlacePages();
+            foreach (IComponent c in _children) LayoutChild(c, gameTime);
+
+            static float Fit(float size, float pref, float pagePref, ref float max) {
+                if (size + 0.01f < pref) {
+                    max = size;
+                    return size;
+                }
+                if (size > max) max = float.PositiveInfinity;
+                return MathF.Max(size, MathF.Min(pagePref, max));
+            }
+        }
+
+        /// <summary>Moves the pages to where the slide is.</summary>
+        private void PlacePages() {
+            foreach (IComponent c in _children) {
                 if (c is Vertical page) {
                     page.DrawOffset = new Vector2((_first + c.Index - Position) * _stride, 0f);
                 }
-                LayoutChild(c, gameTime);
             }
-
-            static float Fit(float size, float pref, float pagePref) => size + 0.01f >= pref ? MathF.Max(size, pagePref) : size;
+        }
+        /// <summary>Lets go of a swipe as if it never started, for a stack that takes its drag back.</summary>
+        internal void UndoSwipe() {
+            DragInteraction.Cancel();
+            _position.Snap(_dragStart);
+            PlacePages();
         }
 
         /// <summary>Follows the finger, then picks a page when it lifts.</summary>
@@ -132,6 +152,12 @@ namespace Apos.Gui {
                 _speed = 0f;
             }
             if (!DragInteraction.Pressed && !DragInteraction.JustReleased) return;
+            if (!DragInteraction.Pressed && !wasPressed) {
+                // Something else has the drag now, so the page slides back from where it is.
+                _goal = ClampPage(Selected);
+                _position.Target = _goal;
+                return;
+            }
 
             // Lifting the finger doesn't move it anymore, and that shouldn't slow the flick down.
             if (seconds > 0f && (DragInteraction.Pressed || DragInteraction.Delta.X != 0f)) {
@@ -149,7 +175,7 @@ namespace Apos.Gui {
             // A flick back toward the selected page stays on it, and so does a tap that catches it before it's in place.
             float direction = isFlick ? -_speed : position - _dragStart;
             bool isAway = distance * direction > 0f;
-            if (wasPressed && isAway && (isFlick || MathF.Abs(distance) > SwipeDistance)) {
+            if (isAway && (isFlick || MathF.Abs(distance) > SwipeDistance)) {
                 Turn(MathF.Sign(distance));
                 _isSwiped = true;
             }
@@ -222,6 +248,9 @@ namespace Apos.Gui {
         private int _first;
         /// <summary>How far apart the two pages are, in UI units. It's the width of the one on the left.</summary>
         private float _stride;
+        /// <summary>The room there was the last time a page didn't fit, or infinity once the pager got bigger than that.</summary>
+        private float _maxWidth = float.PositiveInfinity;
+        private float _maxHeight = float.PositiveInfinity;
         private float _dragStart;
         /// <summary>How fast the swipe goes to the right, in UI units per second.</summary>
         private float _speed;
