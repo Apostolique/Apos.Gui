@@ -101,12 +101,17 @@ namespace GameProject {
         private void ComponentsScreen() {
             MenuPanel.Push();
             Tabs.Put(ref _tab, ["Controls", "Text", "List", "Custom"]);
-            switch (_tab) {
-                case 0: ControlsTab(); break;
-                case 1: TextTab(); break;
-                case 2: ListTab(); break;
-                case 3: CustomTab(); break;
-            }
+            // The tabs and the pager share the same variable. Swipe, or press page up and page down.
+            Pager p = Pager.Put(ref _tab, 4, page => {
+                switch (page) {
+                    case 0: ControlsTab(); break;
+                    case 1: TextTab(); break;
+                    case 2: ListTab(); break;
+                    case 3: CustomTab(); break;
+                }
+            });
+            p.Spacing = 8f;
+            p.Align = CrossAlign.Center;
             BackButton();
             MenuPanel.Pop();
         }

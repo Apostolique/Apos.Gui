@@ -1,0 +1,233 @@
+using System;
+using System.Runtime.CompilerServices;
+using Apos.Tweens;
+using Microsoft.Xna.Framework;
+using MonoGame.Extended;
+
+namespace Apos.Gui {
+    /// <summary>
+    /// Shows one page at a time and slides to the next one with a swipe, <see cref="Bindings.PrevPage"/> and <see cref="Bindings.NextPage"/>,
+    /// or whatever else changes your variable, like <see cref="Tabs"/>.
+    /// </summary>
+    public class Pager : ListParent {
+        /// <summary>Creates the pager. <see cref="Put"/> calls this on the first frame it's put.</summary>
+        public Pager(long id, int selected) : base(id) {
+            Selected = selected;
+            _goal = selected;
+            // A page that's already part of the way there takes less time.
+            _position = new(selected, (from, to) => SlideDuration * Math.Min(MathHelper.Distance(from, to), 1f), Easing.CubeOut, GuiHelper.Clock);
+        }
+
+        /// <summary>Index of the page it shows or slides to.</summary>
+        public int Selected { get; protected set; }
+        /// <summary>How many pages there are.</summary>
+        public int Count { get; protected set; }
+        /// <summary>True on the frame the player went to another page.</summary>
+        public bool Changed => _synced.Changed;
+        /// <summary>
+        /// Where the slide is. 1f shows the second page, and 1.5f is halfway between the second and the third.
+        /// It goes a bit under 0 or over the last page when a swipe pulls past the ends.
+        /// </summary>
+        public float Position => _position.Value;
+
+        /// <summary>Space between a page's components, in UI units.</summary>
+        public float Spacing { get; set; } = 0f;
+        /// <summary>Space around a page's components, in UI units.</summary>
+        public float Padding { get; set; } = 0f;
+        /// <summary>How a page's components line up from left to right.</summary>
+        public CrossAlign Align { get; set; } = CrossAlign.Start;
+
+        /// <summary>A swipe that ends at this speed goes to the next page however short it is, in UI units per second.</summary>
+        public float FlickSpeed { get; set; } = 500f;
+        /// <summary>A slower swipe goes to the next page once it moved this much of the pager's width, from 0 to 1. Otherwise it springs back.</summary>
+        public float SwipeDistance { get; set; } = 0.33f;
+        /// <summary>How long it takes to slide to another page, in milliseconds.</summary>
+        public double SlideDuration { get; set; } = 300;
+        /// <summary>The swipe. A finger can start it on a component, while the mouse starts it between them.</summary>
+        public Interaction DragInteraction { get; } = new() { GrabsFocus = false, UsesFocusButton = false };
+
+        /// <summary>
+        /// Takes over drags that go sideways. On the first and the last page, a parent that can go that way gets the drag instead.
+        /// </summary>
+        public override Interaction? TakeDrag(Vector2 drag, bool evenAtEnd) {
+            if (Count < 2 || MathF.Abs(drag.X) <= MathF.Abs(drag.Y)) return null;
+
+            return evenAtEnd || ClampPage(Selected - MathF.Sign(drag.X)) != Selected ? DragInteraction : null;
+        }
+
+        /// <inheritdoc/>
+        public override void UpdateInput(GameTime gameTime) {
+            base.UpdateInput(gameTime);
+
+            if (Count > 1 && ListensToKeys()) {
+                if (Root.Bindings.PrevPage.Pressed()) Turn(-1);
+                if (Root.Bindings.NextPage.Pressed()) Turn(1);
+            }
+            if (Count > 1 || DragInteraction.Pressed) {
+                // When a parent takes the drag over, the press is already gone here.
+                bool wasPressed = DragInteraction.Pressed;
+                DragInteraction.UpdateInput(this);
+                Swipe((float)gameTime.ElapsedGameTime.TotalSeconds, wasPressed);
+            }
+        }
+
+        /// <summary>As big as the page. It eases from one page's size to the other's during a slide.</summary>
+        public override void UpdatePrefSize(GameTime gameTime) {
+            foreach (IComponent c in _children) {
+                if (c is Vertical page) {
+                    page.Spacing = Spacing;
+                    page.Padding = Padding;
+                    page.Align = Align;
+                }
+                c.UpdatePrefSize(gameTime);
+            }
+
+            if (_children.Count > 0) {
+                float t = MathHelper.Clamp(Position - _first, 0f, 1f);
+                PrefSize = Vector2.Lerp(_children[0].PrefSize, _children[^1].PrefSize, t);
+            } else {
+                PrefSize = Vector2.Zero;
+            }
+        }
+        /// <inheritdoc/>
+        public override void UpdateLayout(GameTime gameTime) {
+            _stride = Width;
+            foreach (IComponent c in _children) {
+                // A page keeps its own size while the pager eases to it, unless there's no room for the pager itself.
+                c.Bounds = new RectangleF(X, Y, Fit(Width, PrefWidth, c.PrefWidth), Fit(Height, PrefHeight, c.PrefHeight));
+                if (c.Index == 0) _stride = c.Width;
+                if (c is Vertical page) {
+                    page.DrawOffset = new Vector2((_first + c.Index - Position) * _stride, 0f);
+                }
+                LayoutChild(c, gameTime);
+            }
+
+            static float Fit(float size, float pref, float pagePref) => size + 0.01f >= pref ? MathF.Max(size, pagePref) : size;
+        }
+
+        /// <summary>Follows the finger, then picks a page when it lifts.</summary>
+        private void Swipe(float seconds, bool wasPressed) {
+            if (DragInteraction.JustPressed) {
+                _dragStart = Position;
+                _speed = 0f;
+            }
+            if (!DragInteraction.Pressed && !DragInteraction.JustReleased) return;
+
+            // Lifting the finger doesn't move it anymore, and that shouldn't slow the flick down.
+            if (seconds > 0f && (DragInteraction.Pressed || DragInteraction.Delta.X != 0f)) {
+                _speed = MathHelper.Lerp(_speed, DragInteraction.Delta.X / seconds, 1f - MathF.Exp(-seconds / SpeedMemory));
+            }
+
+            float moved = DragInteraction.Position.X - DragInteraction.PressPosition.X;
+            float position = _dragStart - moved / MathF.Max(_stride, 1f);
+            float inside = MathHelper.Clamp(position, 0f, Math.Max(Count - 1, 0));
+            _position.Snap(inside + (position - inside) * PullPastEnd);
+            if (DragInteraction.Pressed) return;
+
+            float distance = position - Selected;
+            bool isFlick = MathF.Abs(_speed) > FlickSpeed;
+            // A flick back toward the selected page stays on it, and so does a tap that catches it before it's in place.
+            float direction = isFlick ? -_speed : position - _dragStart;
+            bool isAway = distance * direction > 0f;
+            if (wasPressed && isAway && (isFlick || MathF.Abs(distance) > SwipeDistance)) {
+                Turn(MathF.Sign(distance));
+                _isSwiped = true;
+            }
+            _goal = ClampPage(Selected);
+            _position.Target = _goal;
+        }
+        private void Turn(int direction) {
+            Selected = ClampPage(ClampPage(Selected) + direction);
+        }
+        private int ClampPage(int page) => Math.Clamp(page, 0, Math.Max(Count - 1, 0));
+
+        /// <summary>Another pager with the focus in it goes first, and one behind a popup or a window with the focus doesn't react.</summary>
+        private bool ListensToKeys() {
+            IComponent? focused = Root.Focused;
+            if (focused == null) return true;
+            for (IComponent? c = focused; c != null; c = c.Parent) {
+                if (c is Pager p) return p == this;
+            }
+            return Root.ScopeOf(focused) == Root.ScopeOf(this);
+        }
+
+        private void Build(Action<int> page) {
+            IMGUI ui = Root;
+            int selected = ClampPage(Selected);
+            if (selected != _goal) {
+                // Something other than a swipe changed the page.
+                DragInteraction.Cancel();
+                _isSwiped = false;
+                _goal = selected;
+                _position.Target = selected;
+            }
+
+            // Only the pages that show get put, so there's a second one during a slide.
+            _first = ClampPage((int)MathF.Floor(Position));
+            int last = ClampPage((int)MathF.Ceiling(Position));
+            for (int i = _first; i <= last && i < Count; i++) {
+                Vertical v = Vertical.Push(id: i, file: "");
+                page(i);
+                Vertical.Pop();
+
+                if (i == selected && !_isSwiped) {
+                    MoveFocus(ui, v);
+                }
+            }
+        }
+        /// <summary>The page that had the focus goes away, so the new one takes it. After a swipe nothing needs it.</summary>
+        private void MoveFocus(IMGUI ui, Vertical page) {
+            IComponent? old = ui.Focused;
+            while (old != null && old.Parent != this) old = old.Parent;
+            if (old == null || old == page) return;
+
+            IComponent last = page.GetLast();
+            for (IComponent c = page; c != last;) {
+                c = c.GetNext();
+                if (c.IsFocusable) {
+                    ui.GrabFocus(c);
+                    return;
+                }
+            }
+            ui.GrabFocus(null);
+        }
+
+        /// <summary>Keeps the selected page and your variable the same.</summary>
+        protected SyncedValue<int> _synced;
+        /// <summary>Backs <see cref="Position"/>.</summary>
+        private readonly EasedValue<float> _position;
+        /// <summary>The page the slide goes to. During a swipe, it's the one the swipe started from.</summary>
+        private int _goal;
+        /// <summary>Index of the first page that's put.</summary>
+        private int _first;
+        /// <summary>How far apart the two pages are, in UI units. It's the width of the one on the left.</summary>
+        private float _stride;
+        private float _dragStart;
+        /// <summary>How fast the swipe goes to the right, in UI units per second.</summary>
+        private float _speed;
+        private bool _isSwiped;
+
+        /// <summary>How long the speed takes to follow the finger, in seconds. A finger that stops before it lifts isn't a flick.</summary>
+        private const float SpeedMemory = 0.03f;
+        /// <summary>How much of a pull past the first or the last page shows.</summary>
+        private const float PullPastEnd = 0.25f;
+
+        /// <summary>Pages that slide from one to the next.</summary>
+        /// <param name="selected">Index of the page to show. Changes when the player goes to another one.</param>
+        /// <param name="count">How many pages there are.</param>
+        /// <param name="page">Puts the components of the page with the given index. They go in a vertical stack.</param>
+        /// <param name="id">Usually the caller's line number.</param>
+        /// <param name="isAbsoluteId">Whether to use the id as is instead of combining it with the current parent's.</param>
+        /// <param name="file">The caller's file. The same line in two files gives two different ids.</param>
+        public static Pager Put(ref int selected, int count, Action<int> page, [CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") {
+            int initial = selected;
+            Pager a = IMGUI.Push(id, isAbsoluteId, file, id => new Pager(id, initial));
+            a.Count = count;
+            a.Selected = a._synced.Sync(ref selected, a.Selected, false);
+            a.Build(page);
+            GuiHelper.CurrentIMGUI.Pop();
+
+            return a;
+        }
+    }
+}

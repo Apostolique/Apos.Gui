@@ -146,6 +146,31 @@ if (_tab == 0) VideoSettings();
 
 ![Three tabs, Video, Audio and Controls, with Video picked and two video settings under them](tabs.png)
 
+## Pager
+
+A pager shows one page at a time and slides between them. Give it how many pages there are and a function that puts the page it's asked for:
+
+```csharp
+Tabs.Put(ref _tab, ["Video", "Audio", "Controls"]);
+Pager.Put(ref _tab, 3, page => {
+    if (page == 0) VideoSettings();
+    if (page == 1) AudioSettings();
+    if (page == 2) ControlSettings();
+});
+```
+
+![Three tabs over a pager in the middle of a swipe, with the video settings leaving on the left and the audio settings coming in on the right](pager.png)
+
+They share `_tab` here, so a swipe also picks the tab, and picking a tab slides to its page. The tabs are optional. Any code that changes the variable turns the page.
+
+The page follows the finger, even when the swipe starts on a button. A quick flick goes to the next page. A slow swipe has to move a third of the pager's width, otherwise the page springs back. You can change both with `FlickSpeed` and `SwipeDistance`. Swiping past the first or the last page springs back too.
+
+The mouse can drag a page from the space between its components. Page up, page down and the shoulder buttons on a gamepad turn the page when the focus is in the pager, or in the same [focus scope](../focus/README.md#focus-scopes). If the focus was in the old page, it goes to the first component of the new one.
+
+Each page is a [`Vertical`](../layout/README.md#vertical-and-horizontal), so it scrolls when it's too tall. `Spacing`, `Padding` and `Align` on the pager apply to all of them. The pager is as big as its page, and [`Dock.Fill`](../layout/README.md#dock) makes it cover a whole area.
+
+Only the pages that show get put. A page that's off screen starts over when it comes back, so keep what it has to remember in your own variables.
+
 ## Icon
 
 Draws a texture region.

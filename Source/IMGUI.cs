@@ -619,7 +619,7 @@ namespace Apos.Gui {
         /// <summary>How opaque the groups that are drawing are together.</summary>
         internal float DrawOpacity => _drawOpacity;
         /// <summary>The closest parent that's a focus scope, or the root.</summary>
-        private IParent ScopeOf(IComponent c) {
+        internal IParent ScopeOf(IComponent c) {
             for (IParent? p = c.Parent; p != null; p = p.Parent) {
                 if (p.IsFocusScope) return p;
             }

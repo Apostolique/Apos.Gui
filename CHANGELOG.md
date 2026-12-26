@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 
+- Pager, which shows one page at a time and slides to the next with a swipe, the mouse, the keyboard, a gamepad or tabs
+- Bindings.PrevPage and Bindings.NextPage, which turn the page of a pager
 - IMGUI.DragThreshold, how far a touch moves before it's a drag
 - IParent.TakeDrag, which lets a custom parent take over a touch from what it pressed
 - Interaction.KeepsDrag, for components that use drags themselves

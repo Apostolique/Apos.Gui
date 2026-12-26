@@ -24,6 +24,8 @@ namespace Apos.Gui {
             MoveRight = Repeat(Any(Key(Keys.Right), Pad(GamePadButton.Right), Pad(GamePadButton.LeftThumbstickRight)));
             MoveUp = Repeat(Any(Key(Keys.Up), Pad(GamePadButton.Up), Pad(GamePadButton.LeftThumbstickUp)));
             MoveDown = Repeat(Any(Key(Keys.Down), Pad(GamePadButton.Down), Pad(GamePadButton.LeftThumbstickDown)));
+            PrevPage = Any(Key(Keys.PageUp), Pad(GamePadButton.LeftShoulder));
+            NextPage = Any(Key(Keys.PageDown), Pad(GamePadButton.RightShoulder));
             OpenKeyboard = Any(Pad(GamePadButton.A));
             Back = Any(Key(Keys.Escape), Pad(GamePadButton.B), Pad(GamePadButton.Back), desktop ? new Track.MouseCondition(MouseButton.XButton2) : null);
 
@@ -71,6 +73,10 @@ namespace Apos.Gui {
         public ICondition MoveUp { get; set; }
         /// <summary>Repeats while held. Wrap your own condition in a <see cref="RepeatCondition"/> to keep that.</summary>
         public ICondition MoveDown { get; set; }
+        /// <summary>Goes to the previous page of a <see cref="Pager"/>. Defaults to page up, and the left shoulder button on a gamepad.</summary>
+        public ICondition PrevPage { get; set; }
+        /// <summary>Goes to the next page of a <see cref="Pager"/>. Defaults to page down, and the right shoulder button on a gamepad.</summary>
+        public ICondition NextPage { get; set; }
         /// <summary>Closes popups, and floating windows that have a close button. Defaults to escape, B or back on a gamepad, and a side mouse button.</summary>
         public ICondition Back { get; set; }
         /// <summary>Opens <see cref="GuiHelper.OnScreenKeyboard"/> on the focused textbox.</summary>

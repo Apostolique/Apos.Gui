@@ -13,7 +13,7 @@ _ui.Bindings.Back = new AnyCondition(
 );
 ```
 
-Use the `Track` conditions for anything that should be consumed, so that one press doesn't trigger two things. `MoveLeft`, `MoveRight`, `MoveUp` and `MoveDown` repeat while held. Wrap your own condition in a `RepeatCondition` to keep that:
+Use the `Track` conditions for anything that should be consumed, so that one press doesn't trigger two things. `PrevPage` and `NextPage` turn the page of a [pager](../components/README.md#pager). `MoveLeft`, `MoveRight`, `MoveUp` and `MoveDown` repeat while held. Wrap your own condition in a `RepeatCondition` to keep that:
 
 ```csharp
 _ui.Bindings.MoveDown = new RepeatCondition(new Track.KeyboardCondition(Keys.S), 400, 50);
@@ -39,7 +39,7 @@ A tap presses a component the same way the mouse does. A finger that moves is a 
 _ui.DragThreshold = 12f * _density;
 ```
 
-With stacks inside other stacks, the drag goes to the one that scrolls in its direction. Let's say you have a column inside a row. Dragging up scrolls the column while dragging sideways scrolls the row. A stack that's already at its end lets the ones around it have the drag.
+With stacks inside other stacks, the drag goes to the one that scrolls in its direction. Let's say you have a column inside a row. Dragging up scrolls the column while dragging sideways scrolls the row. A stack that's already at its end lets the ones around it have the drag. A [pager](../components/README.md#pager) takes the drags that go sideways the same way.
 
 Sliders, textboxes, scrollbars and the title bars of floating windows keep their drags. A drag that no parent wants stays with the component, and it still clicks if the finger lifts inside it. The mouse isn't affected by any of this.
 
