@@ -145,7 +145,11 @@ Label.Put("Inside the card");
 
 ![A label on a dark rounded card](card.png)
 
-`LayoutChild` sets the child's clip and lays out its own children. The clip comes from the parent's `ContentClip`, which is the parent's own clip unless [`ClipChildren`](../layout/README.md#clipping) is off. For a parent with no limit, add a `Pop` method that calls `GuiHelper.CurrentIMGUI.Pop()`.
+`LayoutChild` sets the child's clip and lays out its own children. The clip comes from the parent's `ContentClip`, which is the parent's own clip unless [`ClipChildren`](../layout/README.md#clipping) is off. `base.Draw` and `base.UpdateInput` go through the children. If you override one to go through them yourself, call `DrawChild` and `UpdateChildInput` instead of the child's own `Draw` and `UpdateInput`. They handle a child that has a [`DrawOffset` or an `Opacity`](../looks/README.md#moving-and-fading-a-group).
+
+Inside a group with a `DrawOffset`, a component has its real position everywhere except in `Draw`, where it's moved to where it shows. So compute what you draw from `X`, `Y` and `Clip` each time, instead of saving positions during the layout. `Root.Mouse` and `Root.ToUI` already take the offset out in `UpdateInput`.
+
+For a parent with no limit, add a `Pop` method that calls `GuiHelper.CurrentIMGUI.Pop()`.
 
 A `ListParent` keeps its children in `_children`, in the order they were put. `StackPanel` is a good example of a `ListParent` that arranges them.
 

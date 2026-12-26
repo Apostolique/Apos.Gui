@@ -91,7 +91,7 @@ namespace Apos.Gui {
             if (d.IsOpen) {
                 bool open = true;
                 ui.PushId(d.Id);
-                Popup p = Popup.Push(ref open, d.Bounds);
+                Popup p = Popup.Push(ref open, IMGUI.GetDrawnBounds(d));
                 p.MinWidth = d.Width;
 
                 for (int i = 0; i < options.Count; i++) {

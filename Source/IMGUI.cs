@@ -54,15 +54,18 @@ namespace Apos.Gui {
         public Matrix Matrix {
             get {
                 RectangleF area = AreaOrWindow;
-                return Matrix.CreateScale(Scale, Scale, 1f) * Matrix.CreateTranslation(area.X, area.Y, 0f);
+                return Matrix.CreateScale(Scale, Scale, 1f) * Matrix.CreateTranslation(area.X + DrawOffset.X * Scale, area.Y + DrawOffset.Y * Scale, 0f);
             }
         }
-        /// <summary>Converts a position from the screen to the UI's coordinates.</summary>
+        /// <summary>
+        /// Converts a position from the screen to the UI's coordinates. During UpdateInput, inside a parent with a <see cref="ListParent.DrawOffset"/>,
+        /// it goes to the spot where the layout put what's drawn there. <see cref="Mouse"/> and <see cref="Pointer"/> do too.
+        /// </summary>
         public Vector2 ToUI(Vector2 screen) {
             if (PointerTransform != null) {
                 screen = PointerTransform(screen);
             }
-            return Vector2.Transform(screen, Matrix.Invert(Matrix));
+            return Vector2.Transform(screen, Matrix.Invert(Matrix)) - InputOffset;
         }
         /// <summary>Position of the mouse or of the oldest touch contact in the UI's coordinates.</summary>
         public Vector2 Pointer => ToUI(Apos.Input.Pointer.Position);
@@ -218,13 +221,24 @@ namespace Apos.Gui {
         public override void Draw(GameTime gameTime) {
             IMGUI previous = MakeCurrent();
 
-            GuiHelper.Begin();
-            base.Draw(gameTime);
-            for (int i = 0; i < _onTop.Count; i++) {
-                _onTop[i](gameTime);
+            float opacity = Opacity;
+            if (opacity > 0f) {
+                GuiHelper.Begin();
+                float before = PushOpacity(opacity);
+                float whole = _drawOpacity;
+                base.Draw(gameTime);
+                for (int i = 0; i < _onTop.Count; i++) {
+                    // It left the groups it was called from, so it fades on its own.
+                    var (draw, total) = _onTop[i];
+                    float own = total / whole;
+                    float outside = PushOpacity(own);
+                    draw(gameTime);
+                    PopOpacity(own, outside);
+                }
+                _onTop.Clear();
+                PopOpacity(opacity, before);
+                GuiHelper.End();
             }
-            _onTop.Clear();
-            GuiHelper.End();
 
             GuiHelper.CurrentIMGUI = previous;
         }
@@ -368,10 +382,16 @@ namespace Apos.Gui {
         /// <summary>
         /// Draws something over the whole UI once, after everything else is drawn. Call it from a component's Draw.
         /// Tooltips use it so that the components that come after them don't cover the tip.
+        /// It fades with the parents it's called from. It doesn't move with their <see cref="ListParent.DrawOffset"/> though,
+        /// so place it with <see cref="GetDrawnBounds"/>.
         /// </summary>
         public void DrawOnTop(Action<GameTime> draw) {
-            _onTop.Add(draw);
+            _onTop.Add((draw, _drawOpacity));
         }
+        /// <summary>
+        /// Where a component shows in the UI, with the <see cref="ListParent.DrawOffset"/> of the parents around it. It's the same as Bounds without any.
+        /// </summary>
+        public static RectangleF GetDrawnBounds(IComponent c) => DrawGroup.Move(c.Bounds, DrawGroup.TotalOffset(c));
         /// <summary>The component that has focus, or null.</summary>
         public IComponent? Focused => _focus is long id && _activeComponents.TryGetValue(id, out IComponent? c) ? c : null;
         /// <summary>The component holding a mouse press. While it's set, other components don't get hovered.</summary>
@@ -492,7 +512,7 @@ namespace Apos.Gui {
         }
         /// <summary>Remembers who a touch presses, until it's a drag that a parent takes over or until the press ends.</summary>
         internal void HoldTouch(TouchLocation touch, IComponent owner, Interaction holder) {
-            _heldTouches.Add(new HeldTouch(touch.Id, ToUI(touch.Position), owner, holder));
+            _heldTouches.Add(new HeldTouch(touch.Id, ToUI(touch.Position) + InputOffset, owner, holder));
         }
         /// <summary>Forgets the touch an interaction was pressed by.</summary>
         internal void DropTouch(Interaction holder) {
@@ -545,10 +565,59 @@ namespace Apos.Gui {
                     _heldTouches.Add(new HeldTouch(held.Id, held.Start, held.Owner, null));
                     Track.TouchCondition.Consume(held.Id);
                 } else {
-                    taker.TakeTouch(p, held.Id, held.Start + drag * (DragThreshold / Scale / DragLength(drag)));
+                    taker.TakeTouch(p, held.Id, held.Start + drag * (DragThreshold / Scale / DragLength(drag)) - DrawGroup.TotalOffset(p));
                 }
             }
         }
+        /// <summary>The offset of the groups that UpdateInput is in.</summary>
+        internal Vector2 InputOffset { get; set; } = Vector2.Zero;
+        /// <summary>Moves a parent and everything in it until <see cref="MoveBack"/>.</summary>
+        /// <returns>What to pass to MoveBack.</returns>
+        internal int MoveGroup(IParent p, Vector2 offset) {
+            int start = _moved.Count;
+            if (offset == Vector2.Zero) return start;
+
+            IComponent last = p.GetLast();
+            for (IComponent c = p; ; c = c.GetNext()) {
+                // Some clips follow the bounds by themselves, and have to keep doing that after.
+                RectangleF? clip = c is Component own ? own.OwnClip : c.Clip;
+                _moved.Add((c, c.X, c.Y, clip));
+                c.X += offset.X;
+                c.Y += offset.Y;
+                if (clip is RectangleF r) c.Clip = DrawGroup.Move(r, offset);
+
+                if (c == last || c.GetNext() == this) break;
+            }
+            return start;
+        }
+        /// <summary>Puts everything exactly where it was before <see cref="MoveGroup"/>.</summary>
+        internal void MoveBack(int start) {
+            for (int i = _moved.Count - 1; i >= start; i--) {
+                var (c, x, y, clip) = _moved[i];
+                c.X = x;
+                c.Y = y;
+                if (clip is RectangleF r) c.Clip = r;
+            }
+            _moved.RemoveRange(start, _moved.Count - start);
+        }
+        /// <summary>Fades what draws until <see cref="PopOpacity"/>, as one image.</summary>
+        /// <returns>What to pass to PopOpacity.</returns>
+        internal float PushOpacity(float opacity) {
+            float before = _drawOpacity;
+            if (opacity < 1f) {
+                _drawOpacity *= opacity;
+                GuiHelper.ShapeBatch?.PushLayer(opacity);
+            }
+            return before;
+        }
+        internal void PopOpacity(float opacity, float before) {
+            if (opacity < 1f) {
+                GuiHelper.ShapeBatch?.PopLayer();
+            }
+            _drawOpacity = before;
+        }
+        /// <summary>How opaque the groups that are drawing are together.</summary>
+        internal float DrawOpacity => _drawOpacity;
         /// <summary>The closest parent that's a focus scope, or the root.</summary>
         private IParent ScopeOf(IComponent c) {
             for (IParent? p = c.Parent; p != null; p = p.Parent) {
@@ -635,7 +704,10 @@ namespace Apos.Gui {
         private readonly Dictionary<long, int> _idsUsedThisFrame = [];
 
         private float _scale = 1f;
-        private readonly List<Action<GameTime>> _onTop = [];
+        private readonly List<(Action<GameTime> Draw, float Opacity)> _onTop = [];
+        /// <summary>Where the components of the groups that are drawing were.</summary>
+        private readonly List<(IComponent C, float X, float Y, RectangleF? Clip)> _moved = [];
+        private float _drawOpacity = 1f;
         private readonly List<ICondition> _untilReleased = [];
         /// <summary>A touch that presses a component, and where it landed in UI coordinates. Without a holder, it's only kept from the game.</summary>
         private readonly record struct HeldTouch(int Id, Vector2 Start, IComponent Owner, Interaction? Holder);

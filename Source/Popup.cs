@@ -23,7 +23,10 @@ namespace Apos.Gui {
 
         /// <inheritdoc/>
         public override bool IsFloatable { get; set; } = true;
-        /// <summary>The rectangle it opens next to, in UI coordinates. Null centers it on the screen.</summary>
+        /// <summary>
+        /// The rectangle it opens next to, in UI coordinates. Null centers it on the screen.
+        /// <see cref="IMGUI.GetDrawnBounds"/> gives one for a component, even inside a parent that's drawn at an offset.
+        /// </summary>
         public RectangleF? Anchor { get; set; }
         /// <summary>Darkens everything under it and keeps the pointer from reaching it. For dialogs.</summary>
         public bool Modal { get; set; }
@@ -110,7 +113,7 @@ namespace Apos.Gui {
             }
 
             // The parent clipped the popup before it moved itself.
-            Clip = Bounds.Intersect(screen);
+            Clip = Bounds.Intersect(DrawGroup.Move(screen, -DrawOffset));
 
             base.UpdateLayout(gameTime);
         }
@@ -139,7 +142,7 @@ namespace Apos.Gui {
         }
 
         /// <summary>Whether a position in UI coordinates is outside both the popup and its anchor.</summary>
-        protected bool IsOutside(Vector2 p) => !Clip.Contains(p) && !(Anchor?.Contains(p) ?? false);
+        protected bool IsOutside(Vector2 p) => !Clip.Contains(p) && !(Anchor?.Contains(p + DrawOffset) ?? false);
 
         /// <summary>Follows a press that started outside until it lifts or turns into a drag.</summary>
         /// <returns>True on the frame it ends as a tap.</returns>

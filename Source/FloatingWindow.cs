@@ -117,7 +117,7 @@ namespace Apos.Gui {
             X = MathHelper.Clamp(X, 0f, MathF.Max(Root.Width - Width, 0f));
             Y = MathHelper.Clamp(Y, 0f, MathF.Max(Root.Height - Height, 0f));
             if (Parent != null) {
-                Clip = Bounds.Intersect(Parent.ContentClip);
+                Clip = Bounds.Intersect(DrawGroup.ClipFrom(Parent, DrawOffset));
             }
 
             if (Child != null) {

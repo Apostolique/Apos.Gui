@@ -17,7 +17,7 @@ namespace Apos.Gui {
         /// <inheritdoc/>
         public override void UpdateInput(GameTime gameTime) {
             for (int i = _childrenRenderOrder.Count - 1; i >= 0; i--) {
-                _childrenRenderOrder[i].UpdateInput(gameTime);
+                UpdateChildInput(_childrenRenderOrder[i], gameTime);
             }
         }
         /// <inheritdoc/>
@@ -52,12 +52,29 @@ namespace Apos.Gui {
         /// Clips a child to this parent and lays out the child's own children. Call it after placing the child.
         /// </summary>
         protected void LayoutChild(IComponent c, GameTime gameTime) {
-            c.Clip = c.Bounds.Intersect(ContentClip);
+            c.Clip = c.Bounds.Intersect(DrawGroup.ClipFrom(this, DrawGroup.OffsetOf(c)));
 
             if (c is IParent p) {
                 p.UpdateLayout(gameTime);
             }
         }
+
+        /// <summary>Updates a child's input where its <see cref="DrawOffset"/> draws it. Call it instead of the child's own UpdateInput.</summary>
+        protected static void UpdateChildInput(IComponent c, GameTime gameTime) => DrawGroup.UpdateInput(c, gameTime);
+        /// <summary>Draws a child with its <see cref="DrawOffset"/> and its <see cref="Opacity"/>. Call it instead of the child's own Draw.</summary>
+        protected static void DrawChild(IComponent c, GameTime gameTime) => DrawGroup.Draw(c, gameTime);
+
+        /// <summary>
+        /// Moves this parent and everything in it when drawing, in UI units, without changing the layout. What's around it doesn't move,
+        /// and the parents around it still clip it. Presses follow, so the player can press things where they see them.
+        /// The focus moves around as if there was no offset.
+        /// </summary>
+        public Vector2 DrawOffset { get; set; } = Vector2.Zero;
+        /// <summary>
+        /// Fades this parent and everything in it as one image, from 0 to 1. Custom looks fade too. Below 1 it takes a render target
+        /// about as large as the group, so fade one parent instead of each of its children. It doesn't change input, even at 0.
+        /// </summary>
+        public float Opacity { get; set; } = 1f;
 
         /// <summary>
         /// Cuts the children where this parent ends. Turn it off for something that slides out of it. Its children then draw,
@@ -65,7 +82,7 @@ namespace Apos.Gui {
         /// </summary>
         public bool ClipChildren { get; set; } = true;
         /// <inheritdoc/>
-        public virtual RectangleF ContentClip => ClipChildren || Parent == null ? Clip : Parent.ContentClip;
+        public virtual RectangleF ContentClip => ClipChildren || Parent == null ? Clip : DrawGroup.ClipFrom(Parent, DrawOffset);
         /// <summary>Corner radius of the clip the children draw in.</summary>
         public float ClipRounding { get; set; } = 0f;
 
@@ -74,10 +91,12 @@ namespace Apos.Gui {
             bool clips = ClipChildren;
             // The clip stack cuts the bounds down to what the parents leave visible.
             if (clips) GuiHelper.PushClip(Bounds, ClipRounding);
-            RectangleF visible = ContentClip;
+            RectangleF visible = Clip;
             foreach (var c in _childrenRenderOrder) {
-                if (visible.Intersects(c.Clip)) {
-                    c.Draw(gameTime);
+                RectangleF clip = DrawGroup.Move(c.Clip, DrawGroup.OffsetOf(c));
+                // A child's clip is already the part of it that shows. Without a cut here, it doesn't have to be inside this parent.
+                if (clips ? visible.Intersects(clip) : clip.Width > 0f && clip.Height > 0f) {
+                    DrawChild(c, gameTime);
                 }
             }
             if (clips) GuiHelper.PopClip();

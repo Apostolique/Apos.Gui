@@ -64,6 +64,11 @@ namespace Apos.Gui {
         /// </summary>
         RectangleF ContentClip => Clip;
 
+        /// <summary>How far this parent and everything in it are drawn from where the layout put them, in UI units.</summary>
+        Vector2 DrawOffset => Vector2.Zero;
+        /// <summary>How opaque this parent and everything in it are together, from 0 to 1.</summary>
+        float Opacity => 1f;
+
         /// <summary>
         /// Keeps the arrow keys and the d-pad inside this parent. The focus can still leave with Tab.
         /// Popups and floating windows are focus scopes.

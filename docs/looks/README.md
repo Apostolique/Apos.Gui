@@ -58,6 +58,26 @@ GuiHelper.Clock.Scale = 0.5f;
 
 `Button.DrawPressable` is the highlight and border that the built-in clickable components share. It's a good start for a look that only adds something.
 
+## Moving and fading a group
+
+`DrawOffset` moves a parent and everything in it, and `Opacity` fades them together. They work with any look, yours included, and the layout stays the same. Here's a popup that slides up while it fades in:
+
+```csharp
+Popup p = Popup.Push(ref _open);
+p.Opacity = _shown;
+p.DrawOffset = new Vector2(0f, (1f - _shown) * 30f);
+```
+
+The whole group fades as one image, so a label on a button doesn't show the button through it. Set them on the `IMGUI` itself to move or fade the whole UI.
+
+Presses follow the offset, so the player can press things where they see them. The parents around the group still [clip](../layout/README.md#clipping) it. The focus moves around as if there was no offset, and an opacity of 0 hides a group without turning off its input.
+
+Fading a group draws it to a render target about as big as the group, then to the screen. That's fine for a menu or a few panels. Fade one parent instead of each button in it though. An offset only costs moving the components when they draw. At an opacity of 1 and an offset of 0, neither costs anything, so you can leave them in place after an animation.
+
+If you draw a UI that fades to [your own render target](../input/README.md#ui-in-a-render-target), create it with `RenderTargetUsage.PreserveContents`. The default works too, but it takes an extra copy.
+
+To open a popup next to something in a group that moved, anchor it with `IMGUI.GetDrawnBounds(b)` instead of `b.Bounds`.
+
 ## Textures
 
 A look can draw anything, including textures. `GuiHelper.ShapeBatch` is an [Apos.Shapes](https://github.com/Apostolique/Apos.Shapes) `ShapeBatch`, and it draws textures in the same batch as the shapes, clipped the same way:

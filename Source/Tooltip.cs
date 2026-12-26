@@ -50,7 +50,7 @@ namespace Apos.Gui {
             bool wanted = false;
             if (Main != null && Tip != null) {
                 // Checked before the component takes the hover, so something drawn over it still blocks the tip.
-                bool mouseOver = Root.Bindings.UsesPointer && Pointer.Source == PointerSource.Mouse && Track.MouseCondition.IsUnique(MouseSensor.Pointer) && Main.Clip.Contains(Root.Mouse);
+                bool mouseOver = Root.Bindings.UsesPointer && Pointer.Source == PointerSource.Mouse && Track.MouseCondition.IsUnique(MouseSensor.Pointer) && Main.Clip.Contains(Root.Mouse - DrawGroup.OffsetOf(Main));
                 wanted = mouseOver || HasFocus(Main);
             }
 
@@ -61,7 +61,7 @@ namespace Apos.Gui {
             }
             IsOpen = wanted && GuiHelper.Clock.TotalMS - _since >= Delay;
 
-            Main?.UpdateInput(gameTime);
+            if (Main != null) DrawGroup.UpdateInput(Main, gameTime);
         }
         /// <inheritdoc/>
         public override void Update(GameTime gameTime) {
@@ -87,7 +87,7 @@ namespace Apos.Gui {
         public virtual void UpdateLayout(GameTime gameTime) {
             if (Main != null) {
                 Main.Bounds = Bounds;
-                Main.Clip = Main.Bounds.Intersect(Clip);
+                Main.Clip = Main.Bounds.Intersect(DrawGroup.ClipFrom(this, DrawGroup.OffsetOf(Main)));
 
                 if (Main is IParent p) {
                     p.UpdateLayout(gameTime);
@@ -99,16 +99,18 @@ namespace Apos.Gui {
                 float width = MathF.Min(Tip.PrefWidth + Padding * 2f, area.Width);
                 float height = MathF.Min(Tip.PrefHeight + Padding * 2f, area.Height);
 
-                float x = MathHelper.Clamp(Main.X, area.Left, area.Right - width);
-                float y = Main.Bottom + Gap;
+                // It draws after everything else went back to its place, so it needs the spot where the component shows.
+                RectangleF main = IMGUI.GetDrawnBounds(Main);
+                float x = MathHelper.Clamp(main.X, area.Left, area.Right - width);
+                float y = main.Bottom + Gap;
                 if (y + height > area.Bottom) {
-                    y = Main.Top - Gap - height;
+                    y = main.Top - Gap - height;
                 }
                 y = MathHelper.Clamp(y, area.Top, area.Bottom - height);
 
                 Bubble = new RectangleF(x, y, width, height);
                 Tip.Bounds = new RectangleF(x + Padding, y + Padding, width - Padding * 2f, height - Padding * 2f);
-                Tip.Clip = Tip.Bounds.Intersect(area);
+                Tip.Clip = Tip.Bounds.Intersect(DrawGroup.Move(area, -DrawGroup.OffsetOf(Tip)));
 
                 if (Tip is IParent p) {
                     p.UpdateLayout(gameTime);
@@ -118,7 +120,7 @@ namespace Apos.Gui {
 
         /// <inheritdoc/>
         public override void Draw(GameTime gameTime) {
-            Main?.Draw(gameTime);
+            if (Main != null) DrawGroup.Draw(Main, gameTime);
 
             if (Tip != null && IsOpen) {
                 // On top of the whole UI, so that what comes after the tooltip doesn't cover the tip.
@@ -131,7 +133,7 @@ namespace Apos.Gui {
 
             GuiHelper.PushClip(Bubble.Intersect(new RectangleF(0f, 0f, Root.Width, Root.Height)));
             (Look ?? DefaultLook)(this);
-            Tip.Draw(gameTime);
+            DrawGroup.Draw(Tip, gameTime);
             GuiHelper.PopClip();
         }
 
@@ -193,7 +195,7 @@ namespace Apos.Gui {
         }
         /// <inheritdoc/>
         public override IComponent GetLast() {
-            return Tip ?? Main ?? this;
+            return Tip?.GetLast() ?? Main?.GetLast() ?? this;
         }
 
         /// <inheritdoc/>

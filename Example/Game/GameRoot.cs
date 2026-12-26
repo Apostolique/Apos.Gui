@@ -58,7 +58,7 @@ namespace GameProject {
                 case Screen.Settings: SettingsScreen(); break;
                 case Screen.SplitScreen: SplitScreenBar(); break;
             }
-            QuitPopup();
+            QuitPopup(gameTime);
             if (_showWindow) FloatingWindowDemo();
             _ui.UpdateEnd(gameTime);
 
@@ -258,12 +258,17 @@ namespace GameProject {
         private void OpenQuit() {
             _quitOpen = true;
             _focusQuit = true;
+            _quitShown = 0f;
         }
 
-        private void QuitPopup() {
+        private void QuitPopup(GameTime gameTime) {
             if (!_quitOpen) return;
 
-            Popup.Push(ref _quitOpen, modal: true);
+            _quitShown = MathF.Min(_quitShown + (float)gameTime.ElapsedGameTime.TotalSeconds * 6f, 1f);
+            Popup p = Popup.Push(ref _quitOpen, modal: true);
+            // The popup, its backdrop and its buttons fade in as one image.
+            p.Opacity = _quitShown;
+            p.DrawOffset = new Vector2(0f, (1f - _quitShown) * 30f);
             Label.Put("Quit the game?");
             Horizontal.Push();
             if (Button.Put("Yes").Clicked) Exit();
@@ -308,6 +313,7 @@ namespace GameProject {
         private Screen _screen = Screen.Main;
         private bool _quitOpen;
         private bool _focusQuit;
+        private float _quitShown;
         private bool _showWindow;
         private float _scale = 1f;
         private int _style = 1;

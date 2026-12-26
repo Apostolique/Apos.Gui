@@ -33,7 +33,7 @@ namespace Apos.Gui {
             Y = DockTop;
 
             if (Parent != null) {
-                Clip = Bounds.Intersect(Parent.ContentClip);
+                Clip = Bounds.Intersect(DrawGroup.ClipFrom(Parent, DrawOffset));
             }
 
             if (Child != null) {

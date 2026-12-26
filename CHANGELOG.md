@@ -11,12 +11,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - IMGUI.DragThreshold, how far a touch moves before it's a drag
 - IParent.TakeDrag, which lets a custom parent take over a touch from what it pressed
 - Interaction.KeepsDrag, for components that use drags themselves
+- DrawOffset and Opacity on every parent, which move and fade it with everything in it, custom looks included, without changing the layout
+- IMGUI.GetDrawnBounds, where a component shows once its parents' DrawOffset is counted
 - ClipChildren on every parent, which lets what's inside draw and be pressed past its edges when it's off
 - Popup.CloseOnOutsideTap, which closes a popup on a whole tap outside instead of a press, so a swipe doesn't close it
 
 ### Changed
 
 - A touch drag that starts on a button or another component scrolls the stack around it instead of clicking
+- Uses Apos.Shapes 0.12.2-alpha
+- Apos.Gui.KNI needs KNI 4.3
 
 ## [3.2.0] - 2026-12-23
 

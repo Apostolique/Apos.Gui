@@ -149,6 +149,8 @@ namespace Apos.Gui {
             }
         }
 
+        internal RectangleF? OwnClip => _clip;
+
         /// <summary>Backs <see cref="Clip"/>. Null makes the clip follow <see cref="Bounds"/>.</summary>
         protected RectangleF? _clip;
     }
