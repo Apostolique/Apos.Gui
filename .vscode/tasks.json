@@ -2,22 +2,22 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "buildDesktopGL",
+            "label": "buildShowcaseDesktopGL",
             "command": "dotnet",
             "type": "process",
             "args": [
                 "build",
-                "${workspaceFolder}/Example/Platforms/DesktopGL/DesktopGL.csproj"
+                "${workspaceFolder}/Example/Showcase/Platforms/DesktopGL/DesktopGL.csproj"
             ],
             "problemMatcher": "$tsc"
         },
         {
-            "label": "buildWindowsDX",
+            "label": "buildShowcaseWindowsDX",
             "command": "dotnet",
             "type": "process",
             "args": [
                 "build",
-                "${workspaceFolder}/Example/Platforms/WindowsDX/WindowsDX.csproj"
+                "${workspaceFolder}/Example/Showcase/Platforms/WindowsDX/WindowsDX.csproj"
             ],
             "problemMatcher": "$tsc"
         }

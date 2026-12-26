@@ -35,7 +35,7 @@
     <PackageReference Include="nkast.Kni.Platform.Blazor.GL" Version="4.3.9001" />
     <PackageReference Include="nkast.Xna.Framework.Content.Pipeline.Builder" Version="4.3.9001" />
 
-    <ProjectReference Include="../../../Source/Apos.Gui.KNI.csproj" />
+    <ProjectReference Include="../../../../Source/Apos.Gui.KNI.csproj" />
   </ItemGroup>
 
   <ItemGroup>

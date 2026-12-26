@@ -103,4 +103,4 @@ Without any setup:
 * [Components](../components/README.md) lists what comes with the library.
 * [Layout](../layout/README.md) shows how to arrange them.
 * [Custom components](../custom-components/README.md) shows how to make your own.
-* The [example](https://github.com/Apostolique/Apos.Gui/tree/main/Example) uses everything in these guides.
+* The [showcase](https://github.com/Apostolique/Apos.Gui/tree/main/Example/Showcase) uses everything in these guides.

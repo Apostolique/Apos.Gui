@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="../Example/Content/source-code-pro-medium.ttf" Link="source-code-pro-medium.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Example/Showcase/Content/source-code-pro-medium.ttf" Link="source-code-pro-medium.ttf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

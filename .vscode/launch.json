@@ -5,27 +5,27 @@
    "version": "0.2.0",
    "configurations": [
         {
-            "name": "Run DesktopGL platform",
+            "name": "Run Showcase on DesktopGL",
             "type": "coreclr",
             "request": "launch",
-            "preLaunchTask": "buildDesktopGL",
+            "preLaunchTask": "buildShowcaseDesktopGL",
             // If you have changed target frameworks, make sure to update the program path.
-            "program": "${workspaceFolder}/Example/Platforms/DesktopGL/bin/Debug/net10.0/Example.dll",
+            "program": "${workspaceFolder}/Example/Showcase/Platforms/DesktopGL/bin/Debug/net10.0/Example.dll",
             "args": [],
-            "cwd": "${workspaceFolder}/Example/Platforms/DesktopGL",
+            "cwd": "${workspaceFolder}/Example/Showcase/Platforms/DesktopGL",
             // For more information about the 'console' field, see https://github.com/OmniSharp/omnisharp-vscode/blob/master/debugger-launchjson.md#console-terminal-window
             "console": "internalConsole",
             "stopAtEntry": false
         },
         {
-            "name": "Run WindowsDX platform",
+            "name": "Run Showcase on WindowsDX",
             "type": "coreclr",
             "request": "launch",
-            "preLaunchTask": "buildWindowsDX",
+            "preLaunchTask": "buildShowcaseWindowsDX",
             // If you have changed target frameworks, make sure to update the program path.
-            "program": "${workspaceFolder}/Example/Platforms/WindowsDX/bin/Debug/net10.0-windows/Example.dll",
+            "program": "${workspaceFolder}/Example/Showcase/Platforms/WindowsDX/bin/Debug/net10.0-windows/Example.dll",
             "args": [],
-            "cwd": "${workspaceFolder}/Example/Platforms/WindowsDX",
+            "cwd": "${workspaceFolder}/Example/Showcase/Platforms/WindowsDX",
             // For more information about the 'console' field, see https://github.com/OmniSharp/omnisharp-vscode/blob/master/debugger-launchjson.md#console-terminal-window
             "console": "internalConsole",
             "stopAtEntry": false
