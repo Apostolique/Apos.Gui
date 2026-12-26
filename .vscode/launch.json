@@ -29,6 +29,19 @@
             // For more information about the 'console' field, see https://github.com/OmniSharp/omnisharp-vscode/blob/master/debugger-launchjson.md#console-terminal-window
             "console": "internalConsole",
             "stopAtEntry": false
+        },
+        {
+            "name": "Run SeaChart on DesktopGL",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "buildSeaChartDesktopGL",
+            // If you have changed target frameworks, make sure to update the program path.
+            "program": "${workspaceFolder}/Example/SeaChart/Platforms/DesktopGL/bin/Debug/net10.0/SeaChart.dll",
+            "args": [],
+            "cwd": "${workspaceFolder}/Example/SeaChart/Platforms/DesktopGL",
+            // For more information about the 'console' field, see https://github.com/OmniSharp/omnisharp-vscode/blob/master/debugger-launchjson.md#console-terminal-window
+            "console": "internalConsole",
+            "stopAtEntry": false
         }
     ]
 }

@@ -104,3 +104,4 @@ Without any setup:
 * [Layout](../layout/README.md) shows how to arrange them.
 * [Custom components](../custom-components/README.md) shows how to make your own.
 * The [showcase](https://github.com/Apostolique/Apos.Gui/tree/main/Example/Showcase) uses everything in these guides.
+* The [sea chart](https://github.com/Apostolique/Apos.Gui/tree/main/Example/SeaChart) is an example of menus for a game, with spilled ink as a mask and windows that open piece by piece.

@@ -20,6 +20,16 @@
                 "${workspaceFolder}/Example/Showcase/Platforms/WindowsDX/WindowsDX.csproj"
             ],
             "problemMatcher": "$tsc"
+        },
+        {
+            "label": "buildSeaChartDesktopGL",
+            "command": "dotnet",
+            "type": "process",
+            "args": [
+                "build",
+                "${workspaceFolder}/Example/SeaChart/Platforms/DesktopGL/DesktopGL.csproj"
+            ],
+            "problemMatcher": "$tsc"
         }
     ]
 }
