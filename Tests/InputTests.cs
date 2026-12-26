@@ -382,6 +382,34 @@ namespace Apos.Gui.Tests {
             Assert.InRange(buttons[^1].Bottom, 0f, list.Bottom + 0.5f);
         }
 
+        [Fact]
+        public void FocusInATallStackDoesntScrollToTheStacksEnd() {
+            var buttons = new Button[20];
+            Vertical list = null!;
+            void Build() {
+                Dock.Put(0f, 0f, 300f, 200f);
+                list = Vertical.Push();
+                Vertical.Push();
+                for (int i = 0; i < buttons.Length; i++) {
+                    buttons[i] = Button.Put($"Item {i}", id: i);
+                }
+                Vertical.Pop();
+                Vertical.Pop();
+            }
+            void Reveal(int i) {
+                _ui.GrabFocus(buttons[i]);
+                for (int f = 0; f < 100; f++) Frame(Build);
+            }
+
+            Frame(Build);
+            Reveal(1);
+            Assert.Equal(0f, list.OffsetY);
+            Reveal(5);
+            Assert.Equal(200f, buttons[5].Bottom, 1);
+            Reveal(1);
+            Assert.Equal(0f, buttons[1].Top, 1);
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

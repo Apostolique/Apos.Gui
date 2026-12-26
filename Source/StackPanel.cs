@@ -234,10 +234,9 @@ namespace Apos.Gui {
             GuiHelper.ShapeBatch.FillRectangle(thumb.Position, thumb.Size, new Color(Theme.Highlight, 0.25f + 0.35f * light), s.ScrollbarThickness / 2f);
         }
 
-        /// <summary>Scrolls just enough to show a child that got focus.</summary>
+        /// <summary>Scrolls just enough to show the component that got focus, which can be deep inside the child.</summary>
         public override void SendToTop(IComponent c) {
-            float start = MainOf(c.XY) - MainOf(XY);
-            float end = start + MainOf(c.Size);
+            var (start, end) = GetFocusSpan(c);
             if (start < 0f) {
                 MainEasedOffset.Target = ClampMain(MainOffset - start);
             } else if (end > MainOf(Size)) {
@@ -245,6 +244,30 @@ namespace Apos.Gui {
             }
 
             base.SendToTop(c);
+        }
+
+        /// <summary>Where the focused component shows along the stack, or the whole child when the focus isn't in it.</summary>
+        private (float Start, float End) GetFocusSpan(IComponent child) {
+            IComponent from = child;
+            for (IComponent? f = Root.Focused; f != null; f = f.Parent) {
+                if (f == child) from = Root.Focused!;
+            }
+
+            float start = MainOf(from.XY);
+            float end = start + MainOf(from.Size);
+            for (IComponent c = from; ; c = c.Parent!) {
+                float offset = MainOf(DrawGroup.OffsetOf(c));
+                start += offset;
+                end += offset;
+                if (c == child) break;
+
+                // A stack in between that scrolls brings it to its closest edge by itself.
+                float top = MainOf(c.Parent!.XY);
+                float bottom = top + MainOf(c.Parent.Size);
+                start = MathHelper.Clamp(start, top, bottom);
+                end = MathHelper.Clamp(end, top, bottom);
+            }
+            return (start - MainOf(XY), end - MainOf(XY));
         }
 
         /// <summary>Whether the stack goes from top to bottom.</summary>

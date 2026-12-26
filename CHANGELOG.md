@@ -22,6 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Uses Apos.Shapes 0.12.2-alpha
 - Apos.Gui.KNI needs KNI 4.3
 
+### Fixed
+
+- Giving focus to a component in a stack inside another stack scrolling the outer one to the wrong place
+
 ## [3.2.0] - 2026-12-23
 
 ### Added
