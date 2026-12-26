@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The end of a touch on a component reaching your game
+
 ## [3.3.0-alpha] - 2026-12-25
 
 ### Added

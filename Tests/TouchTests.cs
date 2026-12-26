@@ -362,6 +362,22 @@ namespace Apos.Gui.Tests {
         }
 
         [Fact]
+        public void TheReleaseOfATapDoesntReachTheGame() {
+            bool leaked = false;
+            Button b = null!;
+            void Build() {
+                b = Button.Put("Play");
+                foreach (TouchLocation t in InputHelper.NewTouch) leaked |= Track.TouchCondition.IsUnique(t.Id);
+            }
+
+            Frame(Build);
+            Drag(Build, b.Bounds.Center);
+            Lift(Build);
+            Assert.True(b.Clicked);
+            Assert.False(leaked);
+        }
+
+        [Fact]
         public void ACustomParentCanTakeADrag() {
             Tray tray = null!;
             Button b = null!;

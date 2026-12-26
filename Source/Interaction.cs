@@ -132,10 +132,9 @@ namespace Apos.Gui {
                     End(false);
                 } else {
                     Position = ui.ToUI(touch.Position);
+                    Track.TouchCondition.Consume(_touchId);
                     if (TouchCondition.Released(touch)) {
                         End(hit.Contains(Position));
-                    } else {
-                        Track.TouchCondition.Consume(_touchId);
                     }
                 }
             } else if (Source == InteractionSource.Button) {
