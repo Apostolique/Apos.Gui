@@ -302,6 +302,7 @@ It works with anything that takes a spot in the UI: a stack, a `MenuPanel`, a [f
 
 ```csharp
 Transition t = Transition.Push(_confirmOpen);
+t.SlideFrom = new Vector2(0f, 60f);
 if (t.IsVisible) {
     Popup.Push(ref _confirmOpen, modal: true);
     Label.Put("Quit the game?");
@@ -310,6 +311,8 @@ if (t.IsVisible) {
 }
 Transition.Pop();
 ```
+
+![A popup asking "Quit the game?" at three moments while it opens. It slides up and gets more opaque over a menu that gets darker](transition.png)
 
 In a stack, it takes its whole room as long as it's visible. What's around it doesn't slide out of the way.
 
