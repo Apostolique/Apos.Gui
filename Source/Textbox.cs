@@ -104,7 +104,7 @@ namespace Apos.Gui {
         /// <inheritdoc/>
         public override bool IsFocusable { get; set; } = true;
         /// <summary>Hover, press and drag for this textbox. The focus button doesn't press it, so space and enter stay text.</summary>
-        public Interaction Interaction { get; } = new() { UsesFocusButton = false };
+        public Interaction Interaction { get; } = new() { UsesFocusButton = false, KeepsDrag = true };
         /// <summary>Draws this textbox. Null uses <see cref="DefaultLook"/>.</summary>
         public Action<Textbox>? Look { get; set; }
         /// <summary>Draws every textbox that doesn't have its own <see cref="Look"/>.</summary>

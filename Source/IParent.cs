@@ -73,5 +73,22 @@ namespace Apos.Gui {
         /// <param name="direction">Where the focus is moving.</param>
         /// <returns>The component to focus, or null to let the next parent up decide.</returns>
         IComponent? Navigate(IComponent from, Direction direction);
+
+        /// <summary>
+        /// Lets a parent take over a touch that turned into a drag, from the component inside it that the touch pressed.
+        /// Once the touch moves past <see cref="IMGUI.DragThreshold"/>, the pressed component and its parents get asked from the
+        /// closest one up. A floatable, like a popup or a floating window, is the last one asked, so a drag doesn't reach what's behind it.
+        /// The first one that returns an interaction gets the touch, and the component's press is canceled without a click.
+        /// </summary>
+        /// <param name="drag">How far the touch moved since it landed, in UI units.</param>
+        /// <param name="evenAtEnd">
+        /// False at first, to find a parent that can move that way. If they all return null, they get asked again with true.
+        /// A parent that's at the end of its content takes the drag then, so that it still doesn't click what it started on.
+        /// </param>
+        /// <returns>
+        /// The interaction that takes the touch, or null to leave it alone. The parent has to update that interaction in its UpdateInput.
+        /// It's pressed from this frame on.
+        /// </returns>
+        Interaction? TakeDrag(Vector2 drag, bool evenAtEnd) => null;
     }
 }

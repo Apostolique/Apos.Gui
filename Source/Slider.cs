@@ -47,7 +47,7 @@ namespace Apos.Gui {
         /// <summary>Draws every slider that doesn't have its own <see cref="Look"/>.</summary>
         public static Action<Slider> DefaultLook { get; set; } = DrawDefault;
         /// <summary>Hover, press and drag for this slider.</summary>
-        public Interaction Interaction { get; } = new() { UsesFocusButton = false };
+        public Interaction Interaction { get; } = new() { UsesFocusButton = false, KeepsDrag = true };
 
         /// <inheritdoc/>
         public override void UpdateInput(GameTime gameTime) {

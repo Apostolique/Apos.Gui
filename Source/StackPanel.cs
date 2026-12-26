@@ -28,7 +28,7 @@ namespace Apos.Gui {
 
     /// <summary>
     /// Lines up its children one after the other, with spacing between them and padding around them.
-    /// When they don't fit it scrolls with the mouse wheel, a scrollbar, or a touch drag that starts on the stack itself.
+    /// When they don't fit it scrolls with the mouse wheel, a scrollbar, or a touch drag.
     /// </summary>
     public class StackPanel : ListParent {
         /// <summary>Creates a stack. <see cref="Vertical.Push"/> and <see cref="Horizontal.Push"/> put one in the UI.</summary>
@@ -96,8 +96,8 @@ namespace Apos.Gui {
         /// </summary>
         public float ScrollbarRoom => _showsScrollbar ? ScrollbarThickness + ScrollbarGap : 0f;
         /// <summary>Dragging the scrollbar thumb.</summary>
-        public Interaction ScrollbarInteraction { get; } = new() { GrabsFocus = false, UsesFocusButton = false };
-        /// <summary>A touch drag that starts on the stack and not on a child.</summary>
+        public Interaction ScrollbarInteraction { get; } = new() { GrabsFocus = false, UsesFocusButton = false, KeepsDrag = true };
+        /// <summary>A touch drag that scrolls the stack. It starts between the children, or on one of them once <see cref="TakeDrag"/> takes it over.</summary>
         public Interaction DragInteraction { get; } = new() { GrabsFocus = false, UsesFocusButton = false, UsesMouse = false };
 
         /// <summary>Draws this stack's scrollbar. Null uses <see cref="DefaultScrollbarLook"/>.</summary>
@@ -152,6 +152,17 @@ namespace Apos.Gui {
                     SnapOffset(_scrollDragStart + MainOf(DragInteraction.Position - DragInteraction.PressPosition));
                 }
             }
+        }
+
+        /// <summary>
+        /// Takes over drags that go along the stack while it can scroll. At the end of its content, a parent that can scroll
+        /// that way gets the drag instead.
+        /// </summary>
+        public override Interaction? TakeDrag(Vector2 drag, bool evenAtEnd) {
+            if (!CanScroll || MathF.Abs(MainOf(drag)) <= MathF.Abs(CrossOf(drag))) return null;
+
+            bool hasRoom = MathF.Abs(ClampMain(MainOffset + MathF.Sign(MainOf(drag))) - MainOffset) > 0.5f;
+            return hasRoom || evenAtEnd ? DragInteraction : null;
         }
 
         /// <inheritdoc/>

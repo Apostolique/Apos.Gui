@@ -38,7 +38,7 @@ namespace Apos.Gui {
         public bool Closed => _closedFrame != 0 && _closedFrame == Root.CurrentFrame;
 
         /// <summary>Dragging the title bar.</summary>
-        public Interaction TitleInteraction { get; } = new() { UsesFocusButton = false };
+        public Interaction TitleInteraction { get; } = new() { UsesFocusButton = false, KeepsDrag = true };
         /// <summary>The close button.</summary>
         public Interaction CloseInteraction { get; } = new() { UsesFocusButton = false, GrabsFocus = false };
         /// <summary>Pressing anywhere else on the window. It brings the window to the front and keeps the press from reaching what's under it.</summary>

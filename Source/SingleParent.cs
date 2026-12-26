@@ -111,5 +111,7 @@ namespace Apos.Gui {
         public virtual bool IsFocusScope { get; set; } = false;
         /// <inheritdoc/>
         public virtual IComponent? Navigate(IComponent from, Direction direction) => null;
+        /// <inheritdoc/>
+        public virtual Interaction? TakeDrag(Vector2 drag, bool evenAtEnd) => null;
     }
 }

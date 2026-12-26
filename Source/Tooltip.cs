@@ -21,6 +21,8 @@ namespace Apos.Gui {
         public virtual bool IsFocusScope { get; set; } = false;
         /// <inheritdoc/>
         public virtual IComponent? Navigate(IComponent from, Direction direction) => null;
+        /// <inheritdoc/>
+        public virtual Interaction? TakeDrag(Vector2 drag, bool evenAtEnd) => null;
 
         /// <summary>How long the mouse has to stay over the component, or the component has to have focus, before the tip shows. In milliseconds.</summary>
         public double Delay { get; set; } = 400;

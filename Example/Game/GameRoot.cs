@@ -151,6 +151,7 @@ namespace GameProject {
             Horizontal.Pop();
 
             // Each row is keyed by its quest, so removing one doesn't move the checkboxes to other rows.
+            // The list also scrolls with a finger that starts on a checkbox.
             Block.Put(420f, 250f);
             Vertical.Push();
             foreach (Quest q in _quests) {

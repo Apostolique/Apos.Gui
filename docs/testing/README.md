@@ -55,6 +55,17 @@ Frame(Build);
 Assert.True(b.Clicked);
 ```
 
+A tap is a contact that goes from pressed to released:
+
+```csharp
+input.Touch = new TouchCollection([new TouchLocation(1, TouchLocationState.Pressed, new Vector2(40, 20))]);
+Frame(Build);
+input.Touch = new TouchCollection([new TouchLocation(1, TouchLocationState.Released, new Vector2(40, 20))]);
+Frame(Build);
+```
+
+For a drag, put a few frames in `TouchLocationState.Moved` in between.
+
 Keys work the same way with `input.Keyboard = new KeyboardState(Keys.Down)`, and text with `input.Type("hello")`.
 
 ## Without input

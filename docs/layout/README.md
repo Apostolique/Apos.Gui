@@ -41,7 +41,7 @@ Horizontal.Pop();
 
 ## Scrolling
 
-A stack scrolls when its parent gives it less room than its children need. The mouse wheel, dragging the scrollbar and dragging with a finger all scroll it. A component that gets focus inside it scrolls into view.
+A stack scrolls when its parent gives it less room than its children need. The mouse wheel, dragging the scrollbar and dragging with a finger all scroll it. The finger can start on a button, which [doesn't click it](../input/README.md#touch). A component that gets focus inside it scrolls into view.
 
 A `Block` is a simple way to limit its size:
 

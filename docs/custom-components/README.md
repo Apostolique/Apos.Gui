@@ -16,7 +16,7 @@ A component is a class that extends `Component`, with a `Put` method that your U
 public class Knob(long id) : Component(id) {
     public float Value { get; set; }
     public bool Changed => _synced.Changed;
-    public Interaction Interaction { get; } = new();
+    public Interaction Interaction { get; } = new() { KeepsDrag = true };
     public override bool IsFocusable { get; set; } = true;
 
     public static Knob Put(ref float value, [CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") {
@@ -52,6 +52,35 @@ public override void UpdateInput(GameTime gameTime) {
 ```
 
 Components get `UpdateInput` from the top of the draw order down, so the one drawn on top gets the mouse first. Reading the UI's `Bindings` through `Root` keeps your component working in [split screen](../input/README.md#split-screen). Consuming `MoveLeft` and `MoveRight` here is what stops them from also moving the focus.
+
+### Dragging
+
+A touch that turns into a drag goes to the closest parent that scrolls in that direction, and your component's press gets canceled. The knob uses its drags to turn, so it keeps them:
+
+```csharp
+public Interaction Interaction { get; } = new() { KeepsDrag = true };
+```
+
+A parent can take over a drag too, by overriding `TakeDrag`. It gets how far the finger moved and returns the `Interaction` that takes the touch, or null to leave it alone. Here's a tray that moves sideways, even when the finger lands on a button inside it:
+
+```csharp
+public class Tray(long id) : ListParent(id) {
+    public Interaction Drag { get; } = new() { GrabsFocus = false, UsesFocusButton = false };
+
+    public override Interaction? TakeDrag(Vector2 drag, bool evenAtEnd) {
+        return MathF.Abs(drag.X) > MathF.Abs(drag.Y) ? Drag : null;
+    }
+    public override void UpdateInput(GameTime gameTime) {
+        base.UpdateInput(gameTime);
+        Drag.UpdateInput(this);
+        if (Drag.Pressed) Move(Drag.Delta.X);
+    }
+}
+```
+
+The component under the finger and its parents get asked from the closest one up, until one returns an interaction. A popup or a floating window is the last one asked, so a drag inside it doesn't move what's behind it. Everyone gets asked with `evenAtEnd` at false first. A parent that's at the end of what it scrolls returns null then, so that one around it can have the drag. When nobody took it, they get asked again with true.
+
+### Presses that close something
 
 A press only gets consumed for the current frame. If your component goes away when something is pressed, `Root.ConsumeUntilReleased(Root.Bindings.Back)` keeps the rest of that press from reaching your game.
 

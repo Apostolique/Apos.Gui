@@ -13,8 +13,8 @@ namespace GameProject {
         public float Value { get; set; }
         /// <summary>True on the frame the player turned it.</summary>
         public bool Changed => _synced.Changed;
-        /// <summary>Hover, press, drag and focus, from the mouse, touch or a gamepad.</summary>
-        public Interaction Interaction { get; } = new();
+        /// <summary>Hover, press, drag and focus, from the mouse, touch or a gamepad. It keeps its drags, so turning it doesn't scroll the menu.</summary>
+        public Interaction Interaction { get; } = new() { KeepsDrag = true };
         public override bool IsFocusable { get; set; } = true;
 
         public override void UpdateInput(GameTime gameTime) {

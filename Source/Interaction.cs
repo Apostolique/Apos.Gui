@@ -25,6 +25,8 @@ namespace Apos.Gui {
     /// <remarks>
     /// A press captures its pointer. It stays pressed when the pointer leaves the component and only clicks if it's released inside.
     /// Each touch contact is captured on its own, so two components can be pressed by two fingers at the same time.
+    /// A touch that moves past <see cref="IMGUI.DragThreshold"/> goes to the closest parent that wants the drag, like a stack
+    /// that scrolls that way. That cancels this press without a click, unless <see cref="KeepsDrag"/> is on.
     /// </remarks>
     public class Interaction {
         /// <summary>Creates an interaction. A component keeps one for as long as it lives.</summary>
@@ -52,7 +54,10 @@ namespace Apos.Gui {
 
         /// <summary>Where the pressing pointer is, in UI coordinates. The component's center for the focus button.</summary>
         public Vector2 Position { get; private set; }
-        /// <summary>Where the current press started, in UI coordinates.</summary>
+        /// <summary>
+        /// Where the current press started, in UI coordinates. When a parent takes over a touch, it's where the touch went past
+        /// <see cref="IMGUI.DragThreshold"/>, so what it drags doesn't jump.
+        /// </summary>
         public Vector2 PressPosition { get; private set; }
         /// <summary>How far the pressing pointer moved since the last frame.</summary>
         public Vector2 Delta { get; private set; }
@@ -74,6 +79,11 @@ namespace Apos.Gui {
         public bool UsesMouse { get; set; } = true;
         /// <summary>Whether touch contacts can press the component.</summary>
         public bool UsesTouch { get; set; } = true;
+        /// <summary>
+        /// Keeps a touch that turns into a drag, so a parent that scrolls can't take it over. Turn it on for a component that
+        /// uses drags itself, like a slider.
+        /// </summary>
+        public bool KeepsDrag { get; set; } = false;
 
         /// <summary>
         /// Processes this frame's input for a component. Parents call their children's UpdateInput from the top of the draw order down,
@@ -103,6 +113,7 @@ namespace Apos.Gui {
                 } else if (UsesTouch && bindings.UsesPointer && TryClaimTouch(ui, hit, out TouchLocation touch)) {
                     _touchId = touch.Id;
                     Start(InteractionSource.Touch, ui.ToUI(touch.Position));
+                    ui.HoldTouch(touch, owner, this);
                 } else if (UsesFocusButton && owner.IsFocused && bindings.ButtonInteraction.Pressed()) {
                     Start(InteractionSource.Button, owner.Bounds.Center);
                 }
@@ -150,6 +161,13 @@ namespace Apos.Gui {
             }
         }
 
+        /// <summary>Starts a press with a touch that was pressing something else.</summary>
+        internal void TakeTouch(IComponent owner, int touchId, Vector2 position) {
+            _owner = owner;
+            _touchId = touchId;
+            Start(InteractionSource.Touch, position);
+        }
+
         private void Start(InteractionSource source, Vector2 position) {
             Source = source;
             Position = position;
@@ -168,6 +186,8 @@ namespace Apos.Gui {
         private void End(bool clicked) {
             if (Source == InteractionSource.Mouse && _owner!.Root.MouseCapture == _owner) {
                 _owner.Root.MouseCapture = null;
+            } else if (Source == InteractionSource.Touch) {
+                _owner!.Root.DropTouch(this);
             }
             Source = InteractionSource.None;
             _releaseFrame = _owner!.Root.CurrentFrame;

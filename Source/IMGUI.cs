@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Apos.Input;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input.Touch;
 using MonoGame.Extended;
 using Track = Apos.Input.Track;
 
@@ -43,6 +44,11 @@ namespace Apos.Gui {
         public Func<Vector2, Vector2>? PointerTransform { get; set; }
         /// <summary>The inputs this UI listens to.</summary>
         public Bindings Bindings { get; set; } = new();
+        /// <summary>
+        /// How far a touch moves before it's a drag instead of a tap, in the pixels the UI is drawn to. <see cref="Scale"/> doesn't change it.
+        /// Fingers are less steady on a dense screen, so multiply it by the screen's density. Defaults to 12f.
+        /// </summary>
+        public float DragThreshold { get; set; } = 12f;
 
         /// <summary>Goes from the UI's coordinates to the pixels it's drawn to.</summary>
         public Matrix Matrix {
@@ -95,6 +101,9 @@ namespace Apos.Gui {
                 c.Consume();
                 if (!isHeld) _untilReleased.RemoveAt(i);
             }
+
+            // Before the components, so the one that takes a touch over already moves with it this frame.
+            HandOverDrags();
 
             // A drag keeps the pointer, so what it moves over doesn't light up.
             if (MouseCapture != null) {
@@ -481,6 +490,60 @@ namespace Apos.Gui {
             _activeComponents.Remove(id);
             c.Parent?.Remove(c);
         }
+        /// <summary>Remembers who a touch presses, until it's a drag that a parent takes over or until the press ends.</summary>
+        internal void HoldTouch(TouchLocation touch, IComponent owner, Interaction holder) {
+            _heldTouches.Add(new HeldTouch(touch.Id, ToUI(touch.Position), owner, holder));
+        }
+        /// <summary>Forgets the touch an interaction was pressed by.</summary>
+        internal void DropTouch(Interaction holder) {
+            _heldTouches.RemoveAll(t => t.Holder == holder);
+        }
+        /// <summary>Asks a component and its parents, from the closest one up, for the interaction that takes over a drag.</summary>
+        private static IParent? FindDragTaker(IComponent from, Vector2 drag, bool evenAtEnd, out Interaction? taker) {
+            for (IComponent? c = from; c != null; c = c.Parent) {
+                if (c is IParent p) {
+                    taker = p.TakeDrag(drag, evenAtEnd);
+                    if (taker != null) return p;
+                }
+                // What's behind a popup or a window isn't around it.
+                if (c.IsFloatable) break;
+            }
+            taker = null;
+            return null;
+        }
+        private void HandOverDrags() {
+            for (int i = _heldTouches.Count - 1; i >= 0; i--) {
+                HeldTouch held = _heldTouches[i];
+                bool isThere = InputHelper.NewTouch.FindById(held.Id, out TouchLocation touch);
+                if (isThere && held.Holder == null) {
+                    Track.TouchCondition.Consume(held.Id);
+                    continue;
+                }
+                if (!isThere || !_activeComponents.TryGetValue(held.Owner.Id, out IComponent? c) || c != held.Owner) {
+                    _heldTouches.RemoveAt(i);
+                    continue;
+                }
+
+                Vector2 drag = ToUI(touch.Position) - held.Start;
+                float length = MathF.Max(MathF.Abs(drag.X), MathF.Abs(drag.Y));
+                if (held.Holder!.KeepsDrag || length <= 0f || length * Scale < DragThreshold) continue;
+
+                IParent? p = FindDragTaker(held.Owner, drag, false, out Interaction? taker) ?? FindDragTaker(held.Owner, drag, true, out taker);
+                if (p == null) continue;
+
+                _heldTouches.RemoveAt(i);
+                if (taker == held.Holder) continue;
+
+                held.Holder.Cancel();
+                if (taker!.Pressed) {
+                    // Another finger already drags it. Nobody gets this one, and neither does the game.
+                    _heldTouches.Add(new HeldTouch(held.Id, held.Start, held.Owner, null));
+                    Track.TouchCondition.Consume(held.Id);
+                } else {
+                    taker.TakeTouch(p, held.Id, held.Start + drag * (DragThreshold / Scale / length));
+                }
+            }
+        }
         /// <summary>The closest parent that's a focus scope, or the root.</summary>
         private IParent ScopeOf(IComponent c) {
             for (IParent? p = c.Parent; p != null; p = p.Parent) {
@@ -569,6 +632,9 @@ namespace Apos.Gui {
         private float _scale = 1f;
         private readonly List<Action<GameTime>> _onTop = [];
         private readonly List<ICondition> _untilReleased = [];
+        /// <summary>A touch that presses a component, and where it landed in UI coordinates. Without a holder, it's only kept from the game.</summary>
+        private readonly record struct HeldTouch(int Id, Vector2 Start, IComponent Owner, Interaction? Holder);
+        private readonly List<HeldTouch> _heldTouches = [];
         private bool _layoutAgain;
         private const int MaxLayoutPasses = 3;
         private IMGUI? _previous;

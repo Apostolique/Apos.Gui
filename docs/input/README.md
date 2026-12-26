@@ -29,6 +29,22 @@ if (Track.MouseCondition.IsUnique(MouseSensor.Pointer)) {
 }
 ```
 
+## Touch
+
+A tap presses a component the same way the mouse does. A finger that moves is a drag. When it starts on a button inside a stack that [scrolls](../layout/README.md#scrolling), the stack takes the touch over and scrolls, and the button's press is canceled without a click.
+
+`DragThreshold` is how far the finger has to move for that, 12 pixels by default. The right distance in pixels depends on how dense the screen is, so on a phone you can multiply it by the density:
+
+```csharp
+_ui.DragThreshold = 12f * _density;
+```
+
+With stacks inside other stacks, the drag goes to the one that scrolls in its direction. Let's say you have a column inside a row. Dragging up scrolls the column while dragging sideways scrolls the row. A stack that's already at its end lets the ones around it have the drag.
+
+Sliders, textboxes, scrollbars and the title bars of floating windows keep their drags. A drag that no parent wants stays with the component, and it still clicks if the finger lifts inside it. The mouse isn't affected by any of this.
+
+[Custom components](../custom-components/README.md#dragging) shows how a component keeps its drags, and how a parent takes one over.
+
 ## Scale and area
 
 `Scale` makes the whole UI bigger or smaller. At 2, a 100 unit wide button takes 200 pixels.
