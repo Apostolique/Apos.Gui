@@ -15,15 +15,11 @@ namespace GameProject {
         }
 
         public string Text { get; set; } = "";
-        public bool IsEnabled { get; set; } = true;
         public bool IsSelected { get; set; }
         /// <summary>Goes to 1 while it has focus and back to 0 after.</summary>
         public float Glow => _glow.Value;
 
         public override void UpdateInput(GameTime gameTime) {
-            IsFocusable = IsEnabled;
-            if (!IsEnabled) return;
-
             base.UpdateInput(gameTime);
             FollowMouse(this, Interaction);
         }
@@ -45,11 +41,9 @@ namespace GameProject {
         private Vector2 _size;
 
         /// <summary>A button without a child. The look draws everything.</summary>
-        public static GameButton Put(string text, Vector2 size, Action<GameButton> look, bool isEnabled = true, [CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") {
+        public static GameButton Put(string text, Vector2 size, Action<GameButton> look, [CallerLineNumber] int id = 0, bool isAbsoluteId = false, [CallerFilePath] string file = "") {
             GameButton b = IMGUI.Put(id, isAbsoluteId, file, id => new GameButton(id));
             b.Text = text;
-            b.IsEnabled = isEnabled;
-            b.IsFocusable = isEnabled;
             b._size = size;
             b.Look = c => look((GameButton)c);
             return b;

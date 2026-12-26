@@ -34,7 +34,7 @@ namespace GameProject {
             Vector2 center = b.Bounds.Center;
             float half = Paint.MeasureSpaced(Font, b.Text, 36f, 3f).X / 2f + 34f;
             Sb.Brush(center + new Vector2(-half, 3f), center + new Vector2(half, 1f), 19f, Paint.Red, b.Glow);
-            Color c = b.IsEnabled ? Color.Lerp(Paint.Foam, Color.White, b.Glow) : new Color(Paint.Mist, 0.4f);
+            Color c = Color.Lerp(Paint.Foam, Color.White, b.Glow);
             Sb.DrawCentered(Font, b.Text, center + new Vector2(0f, 2f * b.Interaction.Press), 36f, 3f, c);
         }
         /// <summary>A smaller one for the bottom of a screen that's on ink.</summary>

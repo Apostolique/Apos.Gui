@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using Apos.Gui;
 using Apos.Shapes;
 using Apos.Tweens;
@@ -6,22 +7,35 @@ using Microsoft.Xna.Framework;
 
 namespace GameProject {
     public partial class GameRoot {
+        /// <summary>
+        /// A screen that takes time to open and to close. It doesn't fade as a whole, each thing in it has its own way in.
+        /// The arrows stay in the screen they're in.
+        /// </summary>
+        private static Transition PushScreen(bool isOpen, double openDuration, double closeDuration, [CallerLineNumber] int id = 0, [CallerFilePath] string file = "") {
+            Transition t = Transition.Push(isOpen, openDuration, closeDuration, id, file: file);
+            t.Fades = false;
+            t.Easing = Easing.QuartOut;
+            t.IsFocusScope = true;
+            return t;
+        }
+
         private void MainMenu() {
-            Stage stage = Stage.Push(_screen == Screen.Main, 1900, 600);
+            Transition stage = PushScreen(_screen == Screen.Main, 1900, 600);
             if (stage.IsVisible || _mainInk.Spill.IsWet) {
                 InkPanel.Push(_mainInk, stage.IsOpen, _camera.Value).Spacing = 6f;
                 if (MenuItem(stage, 0, "Set sail")) WipeTo(true);
-                MenuItem(stage, 1, "Continue", isEnabled: false);
+                MenuItem(stage, 1, "Continue", isDisabled: true);
                 if (MenuItem(stage, 2, "Voyages")) _screen = Screen.Voyages;
                 if (MenuItem(stage, 3, "Settings")) _screen = Screen.Settings;
                 if (MenuItem(stage, 4, "Credits")) _screen = Screen.Credits;
                 if (MenuItem(stage, 5, "Leave") || stage.IsOpen && !_quitOpen && _ui.Bindings.Back.Pressed()) OpenQuit();
                 InkPanel.Pop();
             }
-            Stage.Pop();
+            Transition.Pop();
         }
-        private bool MenuItem(Stage stage, int index, string text, bool isEnabled = true) {
-            GameButton b = GameButton.Put(text, new Vector2(420f, 62f), Looks.DrawMenuItem, isEnabled, id: index);
+        private bool MenuItem(Transition stage, int index, string text, bool isDisabled = false) {
+            GameButton b = GameButton.Put(text, new Vector2(420f, 62f), Looks.DrawMenuItem, id: index);
+            b.IsDisabled = isDisabled;
             // Coming back to the menu lands on the item that left it.
             if (stage.JustOpened && index == _mainItem) _ui.GrabFocus(b);
             if (b.IsFocused) _mainItem = index;
@@ -29,7 +43,7 @@ namespace GameProject {
         }
 
         private void Settings() {
-            Stage stage = Stage.Push(_screen == Screen.Settings, 1900, 600);
+            Transition stage = PushScreen(_screen == Screen.Settings, 1900, 600);
             if (stage.IsVisible || _settingsInk.Spill.IsWet) {
                 InkPanel.Push(_settingsInk, stage.IsOpen, _camera.Value).Spacing = 12f;
                 Canvas.Put(640f, 116f, c => Looks.DrawHeading(c, "Settings", Paint.Foam, stage.At(300, 1100), _time));
@@ -64,7 +78,7 @@ namespace GameProject {
                 if (BackItem(stage, Looks.DrawInkItem, false)) _screen = Screen.Main;
                 InkPanel.Pop();
             }
-            Stage.Pop();
+            Transition.Pop();
         }
         private void GeneralPage() {
             OptionRow.Put("Language");
@@ -104,7 +118,7 @@ namespace GameProject {
                 Label.Put(keys[i].Item2, 25, id: i);
             }
         }
-        private static void Volume(ref float value, [System.Runtime.CompilerServices.CallerLineNumber] int id = 0) {
+        private static void Volume(ref float value, [CallerLineNumber] int id = 0) {
             Slider.Put(ref value, 0f, 1f, 0.05f, id: id).BarSize = new Vector2(300f, 44f);
         }
         private void DrawTabLine(Canvas c) {
@@ -119,7 +133,7 @@ namespace GameProject {
 
         /// <summary>A sheet of paper slides over the chart. The place that has focus gets painted in.</summary>
         private void Voyages(float seconds) {
-            Stage stage = Stage.Push(_screen == Screen.Voyages, 1300, 420);
+            Transition stage = PushScreen(_screen == Screen.Voyages, 1300, 420);
             if (stage.IsVisible) {
                 float slide = stage.At(0, 750);
                 Vector2 below = new(0f, _ui.Height + 60f);
@@ -154,7 +168,7 @@ namespace GameProject {
                 if (BackItem(stage, Looks.DrawPaperItem, false)) _screen = Screen.Main;
                 Vertical.Pop();
             }
-            Stage.Pop();
+            Transition.Pop();
         }
         private void DrawSheet(Canvas sheet) {
             ShapeBatch sb = GuiHelper.ShapeBatch;
@@ -177,7 +191,7 @@ namespace GameProject {
         }
 
         private void Credits() {
-            Stage stage = Stage.Push(_screen == Screen.Credits, 1900, 600);
+            Transition stage = PushScreen(_screen == Screen.Credits, 1900, 600);
             if (stage.IsVisible || _creditsInk.Spill.IsWet) {
                 InkPanel.Push(_creditsInk, stage.IsOpen, _camera.Value).Spacing = 6f;
                 Canvas.Put(640f, 120f, c => Looks.DrawHeading(c, "Credits", Paint.Foam, stage.At(300, 1100), _time));
@@ -194,12 +208,12 @@ namespace GameProject {
                 if (BackItem(stage, Looks.DrawInkItem, true)) _screen = Screen.Main;
                 InkPanel.Pop();
             }
-            Stage.Pop();
+            Transition.Pop();
 
             static Action<Canvas> DrawCredit(ShapeFont font, string text, float size, Color color) => c => GuiHelper.ShapeBatch.DrawCentered(font, text, c.Center, size, 1f, color);
         }
 
-        private bool BackItem(Stage stage, Action<GameButton> look, bool grabsFocus) {
+        private bool BackItem(Transition stage, Action<GameButton> look, bool grabsFocus) {
             GameButton b = GameButton.Put("Back", new Vector2(220f, 50f), look);
             if (stage.JustOpened && grabsFocus) _ui.GrabFocus(b);
             return b.Clicked || stage.IsOpen && !_quitOpen && _ui.Bindings.Back.Pressed();

@@ -9,7 +9,7 @@ using MonoGame.Extended;
 namespace GameProject {
     public partial class GameRoot {
         private void ShipHud() {
-            Stage stage = Stage.Push(_screen == Screen.Ship, 700, 220);
+            Transition stage = PushScreen(_screen == Screen.Ship, 700, 220);
             if (stage.IsVisible) {
                 float middle = _ui.Width / 2f;
 
@@ -30,15 +30,15 @@ namespace GameProject {
 
                 if (stage.IsOpen && !_quitOpen && _ui.Bindings.Back.Pressed()) WipeTo(false);
             }
-            Stage.Pop();
+            Transition.Pop();
         }
 
         /// <summary>
-        /// The window with everything in it. Each part has its own spot on the timeline of the stage: the page, then the rows one by one,
+        /// The window with everything in it. Each part has its own spot on the timeline of the transition: the page, then the rows one by one,
         /// then the bookmarks and the title that come out from behind the page. Closing plays all of it backward, faster.
         /// </summary>
         private void Logbook() {
-            Stage stage = Stage.Push(_screen == Screen.Logbook, 1000, 300);
+            Transition stage = PushScreen(_screen == Screen.Logbook, 1000, 300);
             if (stage.IsVisible) {
                 Vector2 size = new(1400f, 800f);
                 Vector2 at = _ui.Size / 2f - size / 2f + new Vector2(20f, 36f);
@@ -82,7 +82,7 @@ namespace GameProject {
                     float t = stage.At(240 + i * 45, 260) * Easing.QuadOut(Paint.Part(page, i * 0.06f, i * 0.06f + 0.4f));
                     _ui.PushId(_page * 100 + i);
                     Appear.Put(t, new Vector2(0f, 12f));
-                    CrewRow row = CrewRow.Put(posts[i], stage.Time > 0.5f && t > 0.6f);
+                    CrewRow row = CrewRow.Put(posts[i], stage.Progress > 0.5f && t > 0.6f);
                     // The row that had focus is gone after a page change, so the first one gets it.
                     if (i == 0 && (stage.JustOpened || stage.IsOpen && _ui.Focused == null)) _ui.GrabFocus(row);
                     _ui.PopId();
@@ -97,7 +97,7 @@ namespace GameProject {
                 if (stage.IsOpen && _ui.Bindings.NextPage.Pressed()) OpenPage((_page + 1) % _pages.Length);
                 if (stage.IsOpen && _ui.Bindings.PrevPage.Pressed()) OpenPage((_page + _pages.Length - 1) % _pages.Length);
             }
-            Stage.Pop();
+            Transition.Pop();
         }
         private void OpenPage(int page) {
             if (page == _page) return;

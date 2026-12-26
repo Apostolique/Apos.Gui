@@ -28,9 +28,9 @@ Move with the mouse, or with the arrows and `Enter`. `Page Down` and `Page Up` t
 Appear.Put(stage.At(340, 340), new Vector2(0f, 90f), fades: false);
 ```
 
-Closing plays the same timeline backward, only faster. [Stage.cs](Game/Components/Stage.cs) is the timeline and [Appear.cs](Game/Components/Appear.cs) does the sliding and fading.
+Closing plays the same timeline backward, only faster. The timeline is the `Transition` that comes with Apos.Gui, and [Appear.cs](Game/Components/Appear.cs) does the sliding and fading.
 
-**Screens that overlap.** The old screen is still drying when the new one starts to spill. A `Stage` that's closing ignores input and focus, so only the new screen answers.
+**Screens that overlap.** The old screen is still drying when the new one starts to spill. A `Transition` that's closing ignores input and focus, so only the new screen answers.
 
 **One focus for every input.** Moving the mouse over a [GameButton](Game/Components/GameButton.cs) gives it focus instead of a separate highlight. That way there's only ever one thing that's painted over.
 
