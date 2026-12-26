@@ -46,6 +46,12 @@ namespace Apos.Gui {
         public float Padding { get; set; } = 0f;
         /// <summary>How a page's components line up from left to right.</summary>
         public CrossAlign Align { get; set; } = CrossAlign.Start;
+        /// <summary>
+        /// Cuts what's in a page where the page ends. It sets the <see cref="ListParent.ClipChildren"/> of the pages, while the pager's own
+        /// is what cuts the pages where the pager ends. Turn both off for something in a page that draws past the pager.
+        /// A page that's too tall then shows everything it scrolled away.
+        /// </summary>
+        public bool ClipPageChildren { get; set; } = true;
 
         /// <summary>
         /// Fades the pages in and out as they slide. When <see cref="ListParent.ClipChildren"/> is off and there's empty space next to the pager,
@@ -106,6 +112,7 @@ namespace Apos.Gui {
                     page.Spacing = Spacing;
                     page.Padding = Padding;
                     page.Align = Align;
+                    page.ClipChildren = ClipPageChildren;
                 }
                 c.UpdatePrefSize(gameTime);
             }

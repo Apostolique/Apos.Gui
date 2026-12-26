@@ -225,6 +225,14 @@ p.ClipChildren = false;
 p.FadePages = true;
 ```
 
+Each page still cuts what's in it at its own edges. If something in a page sticks out, like a button that grows or a glow, turn off `ClipPageChildren` too:
+
+```csharp
+p.ClipPageChildren = false;
+```
+
+Leave it on when a page can get too tall for the pager. Otherwise what it scrolled away shows over what's around the pager.
+
 ### Pages that come and go
 
 Only the pages that show get put. A page that's off screen starts over when it comes back, so keep what it has to remember in your own variables.

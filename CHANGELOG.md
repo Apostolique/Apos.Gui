@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - `Transition`, a group that takes time to open and to close
 - `IgnoresInput` on every component, which leaves it out of the input and the focus
 - `IMGUI.IsInDisabled` and `Interaction.WorksDisabled` for custom components
+- `Pager.ClipPageChildren`, which lets what's in a page draw and be pressed past the page's edges when it's off
 
 ### Changed
 

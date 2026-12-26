@@ -842,6 +842,51 @@ namespace Apos.Gui.Tests {
             Assert.NotSame(row, _row);
         }
 
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(false, false)]
+        public void APageCanLetItsChildrenOutOfThePager(bool pagerClips, bool pageClips) {
+            Button b = null!;
+            _build = () => {
+                Dock.Put(100f, 100f, 400f, 300f).ClipChildren = false;
+                _pager = Pager.Put(ref _selected, 1, _ => {
+                    Vertical v = Vertical.Push();
+                    v.ClipChildren = false;
+                    v.DrawOffset = new Vector2(-50f, 0f);
+                    b = Button.Put("Play");
+                    Vertical.Pop();
+                });
+                _pager.ClipChildren = pagerClips;
+                _pager.ClipPageChildren = pageClips;
+            };
+            Frame();
+            Frame();
+
+            // The part of the button that sticks out on the left.
+            Vector2 outside = new(75f, b.Bounds.Center.Y);
+            Assert.True(IMGUI.GetDrawnBounds(b).Contains(outside));
+            Press(outside);
+            Lift();
+            Assert.Equal(!pagerClips && !pageClips, b.Clicked);
+        }
+
+        [Fact]
+        public void APageThatScrollsStaysInAPagerThatDoesntClip() {
+            _items = 20;
+            _more = () => {
+                ((Dock)_pager.Parent!).ClipChildren = false;
+                _pager.ClipChildren = false;
+            };
+            Frame();
+            Frame();
+
+            var page = (Vertical)_buttons[0]!.Parent!;
+            Assert.True(page.CanScroll);
+            Assert.Equal(page.Clip, page.ContentClip);
+        }
+
         /// <summary>Three pages in a 400 by 300 area, each with a button or more.</summary>
         private void Build() {
             Dock.Put(0f, 0f, 400f, 300f).Fill = true;
