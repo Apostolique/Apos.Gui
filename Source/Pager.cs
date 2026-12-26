@@ -25,7 +25,7 @@ namespace Apos.Gui {
             Selected = selected;
             _goal = selected;
             // A page that's already part of the way there takes less time.
-            _position = new(selected, (from, to) => SlideDuration * Math.Min(MathHelper.Distance(from, to), 1f), Easing.CubeOut, GuiHelper.Clock);
+            _position = new(selected, SlideTime, Easing.CubeOut, GuiHelper.Clock);
         }
 
         /// <summary>Index of the page it shows or slides to.</summary>
@@ -159,6 +159,8 @@ namespace Apos.Gui {
         private void Swipe(float seconds, bool wasPressed) {
             if (DragInteraction.JustPressed) {
                 _dragStart = Position;
+                _dragPosition = Position;
+                _dragX = DragInteraction.PressPosition.X;
                 _speed = 0f;
             }
             if (!DragInteraction.Pressed && !DragInteraction.JustReleased) return;
@@ -169,29 +171,69 @@ namespace Apos.Gui {
                 return;
             }
 
-            // Lifting the finger doesn't move it anymore, and that shouldn't slow the flick down.
-            if (seconds > 0f && (DragInteraction.Pressed || DragInteraction.Delta.X != 0f)) {
+            // Lifting the finger barely moves it, and that shouldn't slow the flick down.
+            bool isMoved = DragInteraction.Pressed || MathF.Abs(DragInteraction.Delta.X) > 0.5f;
+            if (seconds > 0f && isMoved) {
                 _speed = MathHelper.Lerp(_speed, DragInteraction.Delta.X / seconds, 1f - MathF.Exp(-seconds / SpeedMemory));
             }
 
-            float moved = DragInteraction.Position.X - DragInteraction.PressPosition.X;
-            float position = _dragStart - moved / MathF.Max(_stride, 1f);
-            float inside = MathHelper.Clamp(position, 0f, Math.Max(Count - 1, 0));
-            _position.Snap(inside + (position - inside) * PullPastEnd);
+            // The pages can have different widths, so what the finger already did stays as it was measured.
+            float stride = MathF.Max(_stride, 1f);
+            _dragPosition -= (DragInteraction.Position.X - _dragX) / stride;
+            _dragX = DragInteraction.Position.X;
+            float inside = Pull(_dragPosition);
             if (DragInteraction.Pressed) return;
 
-            float distance = position - Selected;
-            bool isFlick = MathF.Abs(_speed) > FlickSpeed;
-            // A flick back toward the selected page stays on it, and so does a tap that catches it before it's in place.
-            float direction = isFlick ? -_speed : position - _dragStart;
-            bool isAway = distance * direction > 0f;
-            if (isAway && (isFlick || MathF.Abs(distance) > SwipeDistance)) {
-                Turn(MathF.Sign(distance));
+            float distance = _dragPosition - Selected;
+            float whole = MathF.Truncate(distance);
+            int page = Selected;
+            if (MathF.Abs(_speed) > FlickSpeed) {
+                page = (int)(_speed < 0f ? MathF.Ceiling(_dragPosition) : MathF.Floor(_dragPosition));
+            } else if (distance * (_dragPosition - _dragStart) > 0f) {
+                // Otherwise it's a tap that catches the page before it's in place, which lets it finish.
+                page += (int)whole + (MathF.Abs(distance - whole) > SwipeDistance ? MathF.Sign(distance) : 0);
+            }
+            page = ClampPage(page);
+            if (page != Selected) {
+                Selected = page;
                 _isSwiped = true;
             }
             _goal = ClampPage(Selected);
-            _position.Target = _goal;
+            Release(inside == _dragPosition ? -_speed / stride : 0f, isMoved ? 0f : seconds);
         }
+        /// <summary>Shows a position, with less of what's past the ends.</summary>
+        /// <returns>The closest position that isn't past them.</returns>
+        private float Pull(float position) {
+            float inside = MathHelper.Clamp(position, 0f, Math.Max(Count - 1, 0));
+            _position.Snap(inside + (position - inside) * PullPastEnd);
+            return inside;
+        }
+        /// <summary>Slides to the goal, starting at the speed the finger had.</summary>
+        /// <param name="speed">In pages per second.</param>
+        /// <param name="late">How long ago the finger last moved, in seconds. The page already goes that far, otherwise it stops for a frame.</param>
+        private void Release(float speed, float late) {
+            float left = _goal - Position;
+            if (left == 0f || speed * left < 0f) speed = 0f;
+
+            float step = speed * late;
+            if (MathF.Abs(step) < MathF.Abs(left)) {
+                _position.Snap(Position + step);
+                left -= step;
+            }
+            double duration = SlideDuration;
+            // A fast one gets there sooner, otherwise it would go past the page and come back.
+            if (speed != 0f) duration = Math.Min(duration, 3000.0 * left / speed);
+            _releaseSlope = left != 0f ? (float)(speed * duration / 1000.0 / left) : 0f;
+
+            _releaseDuration = duration;
+            _position.Easing = _releaseEasing ??= EaseRelease;
+            _position.Target = _goal;
+            _position.Easing = Easing.CubeOut;
+            _releaseDuration = null;
+        }
+        /// <summary>Goes from 0 to 1. It starts with the slope of the release and ends at rest.</summary>
+        private float EaseRelease(float t) => t * (1f - t) * (1f - t) * _releaseSlope + t * t * (3f - 2f * t);
+        private double SlideTime(float from, float to) => _releaseDuration ?? SlideDuration * Math.Min(MathHelper.Distance(from, to), 1f);
         private void Turn(int direction) {
             Selected = ClampPage(ClampPage(Selected) + direction);
         }
@@ -262,9 +304,17 @@ namespace Apos.Gui {
         private float _maxWidth = float.PositiveInfinity;
         private float _maxHeight = float.PositiveInfinity;
         private float _dragStart;
+        /// <summary>Where the finger dragged the pages to. Unlike <see cref="Position"/>, it goes all the way past the ends.</summary>
+        private float _dragPosition;
+        /// <summary>Where the finger was on the last frame.</summary>
+        private float _dragX;
         /// <summary>How fast the swipe goes to the right, in UI units per second.</summary>
         private float _speed;
         private bool _isSwiped;
+        private float _releaseSlope;
+        /// <summary>Only there while a release starts its slide.</summary>
+        private double? _releaseDuration;
+        private EasingFunction? _releaseEasing;
 
         /// <summary>How long the speed takes to follow the finger, in seconds. A finger that stops before it lifts isn't a flick.</summary>
         private const float SpeedMemory = 0.03f;

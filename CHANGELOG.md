@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- A swipe in a pager keeps the speed of the finger when it lifts
+- A slow drag past more than one page of a pager stops on the closest one
+
+### Fixed
+
+- A pager jumping back and forth when a drag goes past a whole page and the pages have different widths
+
 ## [3.3.1-alpha] - 2026-12-25
 
 ### Added

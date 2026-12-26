@@ -163,7 +163,7 @@ Pager.Put(ref _tab, 3, page => {
 
 They share `_tab` here, so a swipe also picks the tab, and picking a tab slides to its page. The tabs are optional. Any code that changes the variable turns the page.
 
-The page follows the finger, even when the swipe starts on a button. A quick flick goes to the next page. A slow swipe has to move a third of the pager's width, otherwise the page springs back. You can change both with `FlickSpeed` and `SwipeDistance`. Swiping past the first or the last page springs back too.
+The page follows the finger, even when the swipe starts on a button. A quick flick goes to the next page. A slow swipe has to move a third of the pager's width, otherwise the page springs back. A long one can go past several pages, and it stops on the closest. You can change both with `FlickSpeed` and `SwipeDistance`. Swiping past the first or the last page springs back too.
 
 The mouse can drag a page from the space between its components. Page up, page down and the shoulder buttons on a gamepad turn the page when the focus is in the pager, or in the same [focus scope](../focus/README.md#focus-scopes). If the focus was in the old page, it goes to the first component of the new one.
 

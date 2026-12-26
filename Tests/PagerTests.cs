@@ -123,6 +123,69 @@ namespace Apos.Gui.Tests {
             Assert.Equal(0f, _pager.Position);
         }
 
+        [Theory]
+        [InlineData(1, -1f)]
+        [InlineData(1, 1f)]
+        [InlineData(2, -1f)]
+        [InlineData(2, 1f)]
+        public void PagesWithDifferentWidthsFollowTheFingerPastAWholePage(int start, float way) {
+            BuildWidths(400f, 100f, 400f, 100f);
+            _selected = start;
+            Wait();
+            Press(_center);
+            float last = _pager.Position;
+            for (int i = 0; i < 60; i++) {
+                Move(way * 9f);
+                Assert.True((_pager.Position - last) * -way >= 0f, $"It went from {last} to {_pager.Position}.");
+                last = _pager.Position;
+            }
+            Assert.True(MathF.Abs(last - start) > 1f);
+            for (int i = 0; i < 10; i++) {
+                Move(0f);
+                Assert.Equal(last, _pager.Position);
+            }
+        }
+
+        [Fact]
+        public void ASlowDragPastAPageStopsOnTheClosestOne() {
+            BuildWidths(100f, 100f, 100f, 100f);
+            Wait();
+            Press(_center);
+            for (int i = 0; i < 44; i++) Move(-5f);
+            Assert.InRange(_pager.Position, 2f, 2.3f);
+            Lift();
+            Assert.Equal(2, _selected);
+            Wait();
+            Assert.Equal(2f, _pager.Position);
+        }
+
+        [Theory]
+        [InlineData(12f, 12, 0f)]
+        [InlineData(20f, 12, 0f)]
+        [InlineData(20f, 12, 0.1f)]
+        [InlineData(40f, 5, 0f)]
+        public void LettingGoKeepsTheSpeedOfTheFinger(float speed, int frames, float wobble) {
+            Press(_center + new Vector2(150f, 0f));
+            for (int i = 0; i < frames; i++) Move(-speed);
+            float last = _pager.Position;
+            _touch.X += wobble;
+            Lift();
+            Assert.Equal(1, _selected);
+
+            float before = speed / 400f;
+            bool isFirst = true;
+            for (int i = 0; i < 40; i++) {
+                float step = _pager.Position - last;
+                if (isFirst) Assert.InRange(step, before * 0.8f, before * 1.2f);
+                // It never goes back, and it doesn't jump from one speed to another either.
+                Assert.InRange(step, 0f, 1f);
+                Assert.InRange(step - before, -0.02f, 0.02f);
+                (before, last, isFirst) = (step, _pager.Position, false);
+                Frame();
+            }
+            Assert.Equal(1f, _pager.Position);
+        }
+
         [Fact]
         public void PastTheEndsItSpringsBack() {
             Press(_center);
@@ -831,6 +894,18 @@ namespace Apos.Gui.Tests {
             Frame();
             _input.Keyboard = new KeyboardState();
             Frame();
+        }
+        /// <summary>Pages that are as wide as what's in them, with room to slide out of the pager.</summary>
+        private void BuildWidths(params float[] widths) {
+            _build = () => {
+                Dock.Put(200f, 0f, 600f, 300f);
+                _pager = Pager.Put(ref _selected, widths.Length, i => {
+                    Block.Put(widths[i], 100f, id: 1);
+                    Block.Pop();
+                });
+                _pager.ClipChildren = false;
+                _pager.SwipeArea = SwipeArea.Screen;
+            };
         }
         private void Wait() {
             for (int i = 0; i < 40; i++) Frame();
