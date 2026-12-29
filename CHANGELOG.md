@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The mouse can swipe a pager from a component, and from anywhere `SwipeArea` reaches in its popup or window
+- `TakeDrag` also gets the drags of the mouse, unless the interaction it returns has `UsesMouse` off
+
 ## [3.3.2-alpha] - 2026-12-26
 
 ### Added

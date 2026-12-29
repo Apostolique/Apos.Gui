@@ -183,7 +183,7 @@ They share `_tab` here, so a swipe also picks the tab, and picking a tab slides 
 
 The page follows the finger, even when the swipe starts on a button. A quick flick goes to the next page. A slow swipe has to move a third of the pager's width, otherwise the page springs back. A long one can go past several pages, and it stops on the closest. You can change both with `FlickSpeed` and `SwipeDistance`. Swiping past the first or the last page springs back too.
 
-The mouse can drag a page from the space between its components. Page up, page down and the shoulder buttons on a gamepad turn the page when the focus is in the pager, or in the same [focus scope](../focus/README.md#focus-scopes). If the focus was in the old page, it goes to the first component of the new one.
+The mouse can drag a page too, from a button or from the space between the components. Set `UsesMouse` to false on the pager's `DragInteraction` to turn that off. Page up, page down and the shoulder buttons on a gamepad turn the page when the focus is in the pager, or in the same [focus scope](../focus/README.md#focus-scopes). If the focus was in the old page, it goes to the first component of the new one.
 
 Each page is a [`Vertical`](../layout/README.md#vertical-and-horizontal), so it scrolls when it's too tall. `Spacing`, `Padding` and `Align` on the pager apply to all of them. The pager is as big as its page, and [`Dock.Fill`](../layout/README.md#dock) makes it cover a whole area.
 
@@ -206,7 +206,7 @@ Popup.Pop();
 
 Taps on the tabs and the buttons still click, while sliders and textboxes keep their drags. With `CloseOnOutsideTap` like above, a tap outside closes the popup and a swipe outside turns the page. Without it, the popup closes as soon as the finger lands outside.
 
-Your game doesn't get the touches that land on empty space in that area, since any of them could turn into a swipe. The mouse isn't affected. It still drags from the pager itself.
+Your game doesn't get the touches that land on empty space in that area, since any of them could turn into a swipe. The mouse can start a swipe from the components in that area, and from anywhere in the pager's popup or floating window. Its presses on empty space next to those still go to your game.
 
 With more than one pager on the screen:
 

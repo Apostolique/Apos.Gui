@@ -45,7 +45,7 @@ namespace Apos.Gui {
         /// <summary>The inputs this UI listens to.</summary>
         public Bindings Bindings { get; set; } = new();
         /// <summary>
-        /// How far a touch moves before it's a drag instead of a tap, in the pixels the UI is drawn to. <see cref="Scale"/> doesn't change it.
+        /// How far a touch or a held mouse moves before it's a drag instead of a tap, in the pixels the UI is drawn to. <see cref="Scale"/> doesn't change it.
         /// Fingers are less steady on a dense screen, so multiply it by the screen's density. Defaults to 12f.
         /// </summary>
         public float DragThreshold { get; set; } = 12f;
@@ -111,6 +111,7 @@ namespace Apos.Gui {
 
             // Before the components, so the one that takes a touch over already moves with it this frame.
             HandOverDrags();
+            HandOverMouse();
 
             // A drag keeps the pointer, so what it moves over doesn't light up.
             if (MouseCapture != null) {
@@ -555,6 +556,12 @@ namespace Apos.Gui {
             _heldTouches.Add(held);
             Track.TouchCondition.Consume(touch.Id);
         }
+        /// <summary>Remembers what the mouse presses, until it's a drag that a parent takes over or until the press ends.</summary>
+        /// <param name="owner">What it pressed.</param>
+        /// <param name="holder">Null when it landed between the components of a popup.</param>
+        internal void HoldMouse(IComponent owner, Interaction? holder) {
+            _heldMouse = new HeldTouch(0, Mouse + InputOffset, owner, holder, TouchRole.Press) { IsMouse = true };
+        }
         /// <summary>Forgets the touch an interaction was pressed by.</summary>
         internal void DropTouch(Interaction holder) {
             _heldTouches.RemoveAll(t => t.Holder == holder);
@@ -591,36 +598,41 @@ namespace Apos.Gui {
             // A popup is above everything, so its pager gets the drag even when it's at its end.
             Pager? popup = FindPager(held, drag, true);
             if (popup != null) {
-                taker = popup.TakeDrag(drag, true);
+                taker = Ask(popup, drag, true, held.IsMouse);
                 return popup;
             }
 
-            Pager? around = IsOnPager(held.Owner, drag) ? null : FindPager(held, drag, false);
-            return AskParents(held.Owner, around, drag, false, out taker) ?? AskParents(held.Owner, around, drag, true, out taker);
+            Pager? around = IsOnPager(held.Owner, drag, held.IsMouse) ? null : FindPager(held, drag, false);
+            return AskParents(held.Owner, around, drag, false, held.IsMouse, out taker) ?? AskParents(held.Owner, around, drag, true, held.IsMouse, out taker);
+        }
+        /// <summary>Asks a parent if it takes a drag. The mouse only goes to an interaction that uses it.</summary>
+        private static Interaction? Ask(IParent p, Vector2 drag, bool evenAtEnd, bool isMouse) {
+            Interaction? taker = p.TakeDrag(drag, evenAtEnd);
+            return isMouse && taker is { UsesMouse: false } ? null : taker;
         }
         /// <summary>Asks a component and its parents, from the closest one up, then a pager that isn't one of them.</summary>
-        private static IParent? AskParents(IComponent? from, Pager? around, Vector2 drag, bool evenAtEnd, out Interaction? taker) {
+        private static IParent? AskParents(IComponent? from, Pager? around, Vector2 drag, bool evenAtEnd, bool isMouse, out Interaction? taker) {
             for (IComponent? c = from; c != null; c = c.Parent) {
                 if (c is IParent p) {
-                    taker = p.TakeDrag(drag, evenAtEnd);
+                    taker = Ask(p, drag, evenAtEnd, isMouse);
                     if (taker != null) return p;
                 }
                 // What's behind a popup or a window isn't around it.
                 if (c.IsFloatable) break;
             }
-            taker = around?.TakeDrag(drag, evenAtEnd);
+            taker = around != null ? Ask(around, drag, evenAtEnd, isMouse) : null;
             return taker != null ? around : null;
         }
         /// <summary>Whether a drag started on a pager that has pages to turn. It doesn't turn the pages of another one next to it then.</summary>
-        private static bool IsOnPager(IComponent from, Vector2 drag) {
+        private static bool IsOnPager(IComponent from, Vector2 drag, bool isMouse) {
             for (IComponent? c = from; c != null; c = c.Parent) {
-                if (c is Pager p && p.TakeDrag(drag, true) != null) return true;
+                if (c is Pager p && Ask(p, drag, true, isMouse) != null) return true;
                 if (c.IsFloatable) break;
             }
             return false;
         }
         /// <summary>Finds the pager that takes a drag from around it, see <see cref="Pager.SwipeArea"/>.</summary>
-        /// <param name="held">The touch that drags.</param>
+        /// <param name="held">The touch or the mouse that drags.</param>
         /// <param name="drag">How far it moved. A pager that doesn't go that way isn't picked.</param>
         /// <param name="fromPopups">Only looks in the popups in front of what the touch landed on. Otherwise only everywhere else.</param>
         private Pager? FindPager(HeldTouch held, Vector2 drag, bool fromPopups) {
@@ -629,7 +641,7 @@ namespace Apos.Gui {
             IComponent? bestWindow = null;
             float closest = 0f;
             foreach (IComponent c in _activeComponents.Values) {
-                if (c is not Pager { SwipeArea: not SwipeArea.Pager } p || p.TakeDrag(drag, true) == null || IsIgnored(p)) continue;
+                if (c is not Pager { SwipeArea: not SwipeArea.Pager } p || Ask(p, drag, true, held.IsMouse) == null || IsIgnored(p)) continue;
 
                 IComponent own = WindowOf(p);
                 if ((own != window && own is Popup) != fromPopups) continue;
@@ -713,10 +725,41 @@ namespace Apos.Gui {
                     Track.TouchCondition.Consume(held.Id);
                     return held with { Holder = null, Role = TouchRole.Spent };
                 }
-                taker.TakeTouch(p, held.Id, held.Start + drag * (DragThreshold / Scale / DragLength(drag)) - DrawGroup.TotalOffset(p));
+                taker.TakeTouch(p, held.Id, DragStart(held, drag) - DrawGroup.TotalOffset(p));
             }
             return p is StackPanel s && taker == s.DragInteraction ? FollowScroll(held with { Owner = s, Holder = taker, Role = TouchRole.Scroll }, at) : null;
         }
+        /// <summary>Hands a mouse press over once it's a drag that a parent wants.</summary>
+        private void HandOverMouse() {
+            if (_heldMouse is not HeldTouch held) return;
+            _heldMouse = null;
+
+            ICondition button = Bindings.MouseInteraction;
+            bool isThere = held.Holder != null
+                ? held.Holder.Source == InteractionSource.Mouse
+                : MouseCapture == null && (button.Held(false) || button.Released(false));
+            if (!isThere || !InputHelper.IsActive || !IsActive(held.Owner) || IsIgnored(held.Owner)) return;
+
+            Vector2 drag = Mouse - held.Start;
+            IParent? p = null;
+            Interaction? taker = null;
+            if (held.Holder is not { KeepsDrag: true } && IsDrag(drag)) p = FindDragTaker(held, drag, out taker);
+            if (p == null) {
+                _heldMouse = held;
+                return;
+            }
+            if (taker == held.Holder) return;
+
+            held.Holder?.Cancel();
+            if (taker!.Pressed) {
+                // A finger already drags it.
+                ConsumeUntilReleased(button);
+            } else {
+                taker.TakeMouse(p, DragStart(held, drag) - DrawGroup.TotalOffset(p));
+            }
+        }
+        /// <summary>Where a drag went past the threshold, so what it moves doesn't jump.</summary>
+        private Vector2 DragStart(HeldTouch held, Vector2 drag) => held.Start + drag * (DragThreshold / Scale / DragLength(drag));
         /// <summary>
         /// Hands the rest of a drag to a pager when the stack it scrolls reaches its end. Another stack doesn't get it,
         /// otherwise a list would drag the one around it along.
@@ -726,8 +769,8 @@ namespace Apos.Gui {
             Vector2 past = s.PastEnd(at - DrawGroup.TotalOffset(s));
             if (DragLength(past) <= 0.5f) return held;
 
-            Pager? around = IsOnPager(s, past) ? null : FindPager(held, past, false);
-            IParent? p = AskParents(s.IsFloatable ? null : s.Parent, around, past, false, out Interaction? taker);
+            Pager? around = IsOnPager(s, past, false) ? null : FindPager(held, past, false);
+            IParent? p = AskParents(s.IsFloatable ? null : s.Parent, around, past, false, false, out Interaction? taker);
             if (p is not Pager || taker!.Pressed) return held;
 
             s.EndDrag(past);
@@ -897,8 +940,10 @@ namespace Apos.Gui {
             /// <summary>Only kept from the game.</summary>
             Spent
         }
-        /// <summary>A touch, and where it landed in UI coordinates.</summary>
+        /// <summary>A touch or a mouse press, and where it landed in UI coordinates.</summary>
         private readonly record struct HeldTouch(int Id, Vector2 Start, IComponent Owner, Interaction? Holder, TouchRole Role) {
+            /// <summary>Whether it's the mouse, which doesn't have an id.</summary>
+            public bool IsMouse { get; init; }
             /// <summary>The stack that gets the drag back if the finger turns around.</summary>
             public StackPanel? Lender { get; init; }
             /// <summary>Where the finger was when that stack reached its end.</summary>
@@ -907,6 +952,7 @@ namespace Apos.Gui {
             public Vector2 Past { get; init; }
         }
         private readonly List<HeldTouch> _heldTouches = [];
+        private HeldTouch? _heldMouse;
         private readonly List<Interaction> _watched = [];
         private bool _layoutAgain;
         private const int MaxLayoutPasses = 3;

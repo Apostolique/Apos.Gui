@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework;
 using MonoGame.Extended;
 
 namespace Apos.Gui {
-    /// <summary>Where a finger can land to swipe the pages of a <see cref="Pager"/>.</summary>
+    /// <summary>Where a swipe can start to turn the pages of a <see cref="Pager"/>.</summary>
     public enum SwipeArea {
         /// <summary>On the pager.</summary>
         Pager,
@@ -64,8 +64,9 @@ namespace Apos.Gui {
         /// <summary>A slower swipe goes to the next page once it moved this much of the pager's width, from 0 to 1. Otherwise it springs back.</summary>
         public float SwipeDistance { get; set; } = 0.33f;
         /// <summary>
-        /// Where a finger can land to swipe. Past the pager itself, taps still click what they land on, and components that use drags keep them.
-        /// Your game doesn't get the touches that land on nothing there. The mouse always has to start on the pager.
+        /// Where a swipe can start. Past the pager itself, taps still click what they land on, and components that use drags keep them.
+        /// Your game doesn't get the touches that land on nothing there. The mouse has to start on the pager, on a component, or in a popup or a window,
+        /// so your game still gets the presses that land on nothing.
         /// </summary>
         /// <remarks>
         /// A swipe that starts on another pager doesn't turn this one's pages. When more than one pager could take a swipe,
@@ -75,7 +76,7 @@ namespace Apos.Gui {
         public SwipeArea SwipeArea { get; set; } = SwipeArea.Pager;
         /// <summary>How long it takes to slide to another page, in milliseconds.</summary>
         public double SlideDuration { get; set; } = 300;
-        /// <summary>The swipe. A finger can start it on a component, while the mouse starts it between them.</summary>
+        /// <summary>The swipe. A finger or the mouse can start it on a component or between them. Turn off <see cref="Interaction.UsesMouse"/> to leave the mouse out.</summary>
         public Interaction DragInteraction { get; } = new() { GrabsFocus = false, UsesFocusButton = false };
 
         /// <summary>

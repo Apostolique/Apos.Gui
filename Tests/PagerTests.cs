@@ -249,6 +249,91 @@ namespace Apos.Gui.Tests {
         }
 
         [Fact]
+        public void AMouseDragOnAButtonTurnsThePageAndAClickStillClicks() {
+            Vector2 at = _buttons[0]!.Bounds.Center;
+            Mouse(at, ButtonState.Pressed);
+            Mouse(at - new Vector2(5f, 0f), ButtonState.Pressed);
+            Assert.True(_buttons[0]!.Interaction.Pressed);
+            Assert.Equal(0f, _pager.Position);
+            Drag(at, 210f);
+            Assert.False(_buttons[0]!.Interaction.Pressed);
+            Assert.Equal(0.5f, _pager.Position, 3);
+            Mouse(at - new Vector2(210f, 0f), ButtonState.Released);
+            Assert.Equal((1, 0), (_selected, _clicks));
+            Assert.Null(_ui.MouseCapture);
+            Wait();
+
+            at = _buttons[1]!.Bounds.Center;
+            Mouse(at, ButtonState.Pressed);
+            Mouse(at - new Vector2(5f, 0f), ButtonState.Pressed);
+            Mouse(at - new Vector2(5f, 0f), ButtonState.Released);
+            Assert.Equal((1, 1), (_selected, _clicks));
+        }
+
+        [Fact]
+        public void AMouseDragOnAButtonThatLiftsRightAwayDoesntClick() {
+            Vector2 at = _buttons[0]!.Bounds.Center;
+            Mouse(at, ButtonState.Pressed);
+            Mouse(at - new Vector2(15f, 0f), ButtonState.Released);
+            Assert.Equal(0, _clicks);
+            Assert.False(_pager.DragInteraction.Pressed);
+            Assert.Null(_ui.MouseCapture);
+        }
+
+        [Fact]
+        public void AVerticalMouseDragStaysWithTheButton() {
+            _items = 20;
+            Frame();
+            Vector2 at = _buttons[0]!.Bounds.Center;
+            Mouse(at, ButtonState.Pressed);
+            Mouse(at + new Vector2(5f, 40f), ButtonState.Pressed);
+            Assert.True(_buttons[0]!.Interaction.Pressed);
+            Assert.False(_pager.DragInteraction.Pressed);
+            Assert.False(((Vertical)_buttons[0]!.Parent!).DragInteraction.Pressed);
+        }
+
+        [Fact]
+        public void ThePagerCanLeaveTheMouseOut() {
+            _pager.DragInteraction.UsesMouse = false;
+            Vector2 at = _buttons[0]!.Bounds.Center;
+            Drag(at, 200f);
+            Assert.True(_buttons[0]!.Interaction.Pressed);
+            Assert.Equal(0f, _pager.Position);
+        }
+
+        [Theory]
+        [InlineData(SwipeArea.Pager, 0)]
+        [InlineData(SwipeArea.Window, 1)]
+        [InlineData(SwipeArea.Screen, 1)]
+        public void TheMouseCanSwipeFromAnywhereInThePopup(SwipeArea area, int expected) {
+            Book book = new(area);
+            _build = book.Build;
+            Wait();
+            foreach (Vector2 at in new[] { book.Button.Bounds.Center, book.Label.Bounds.Center, book.Popup.XY + new Vector2(5f) }) {
+                Drag(at, 200f);
+                Mouse(at - new Vector2(200f, 0f), ButtonState.Released);
+                Assert.Equal((expected, 0), (book.Selected, book.Clicks));
+                Assert.True(book.IsOpen);
+                book.Selected = 0;
+                Wait();
+            }
+
+            Drag(book.Slider.Bounds.Center, 40f);
+            Assert.True(book.Slider.Interaction.Pressed);
+            Mouse(book.Slider.Bounds.Center, ButtonState.Released);
+            Assert.Equal(0, book.Selected);
+        }
+
+        [Fact]
+        public void MousePressesNextToItStillReachTheGame() {
+            _more = () => _pager.SwipeArea = SwipeArea.Screen;
+            Frame();
+            Drag(new Vector2(700f, 400f), 200f);
+            Assert.Equal(0f, _pager.Position);
+            Assert.True(_ui.Bindings.MouseInteraction.Held(false));
+        }
+
+        [Fact]
         public void PageKeysAndShoulderButtonsTurnThePageAndTakeTheFocusAlong() {
             _ui.GrabFocus(_buttons[0]);
             Tap(Keys.PageDown);
@@ -933,6 +1018,11 @@ namespace Apos.Gui.Tests {
         private void Mouse(Vector2 p, ButtonState left) {
             _input.Mouse = new MouseState((int)p.X, (int)p.Y, 0, left, ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released);
             Frame();
+        }
+        /// <summary>Presses the mouse and moves it to the left, without letting go.</summary>
+        private void Drag(Vector2 from, float distance) {
+            Mouse(from, ButtonState.Pressed);
+            Mouse(from - new Vector2(distance, 0f), ButtonState.Pressed);
         }
         private void Tap(Keys key) {
             _input.Keyboard = new KeyboardState(key);

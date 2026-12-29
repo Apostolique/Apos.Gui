@@ -63,7 +63,7 @@ A touch that turns into a drag goes to the closest parent that scrolls in that d
 public Interaction Interaction { get; } = new() { KeepsDrag = true };
 ```
 
-A parent can take over a drag too, by overriding `TakeDrag`. It gets how far the finger moved and returns the `Interaction` that takes the touch, or null to leave it alone. Here's a tray that moves sideways, even when the finger lands on a button inside it:
+A parent can take over a drag too, by overriding `TakeDrag`. It gets how far the finger or the mouse moved and returns the `Interaction` that takes the drag, or null to leave it alone. With `UsesMouse` off on that interaction, it only gets touches. Here's a tray that moves sideways, even when the drag starts on a button inside it:
 
 ```csharp
 public class Tray(long id) : ListParent(id) {
@@ -80,7 +80,7 @@ public class Tray(long id) : ListParent(id) {
 }
 ```
 
-The component under the finger and its parents get asked from the closest one up, until one returns an interaction. A popup or a floating window is the last one asked, so a drag inside it doesn't move what's behind it. Everyone gets asked with `evenAtEnd` at false first. A parent that's at the end of what it scrolls returns null then, so that one around it can have the drag. When nobody took it, they get asked again with true.
+The component that got pressed and its parents get asked from the closest one up, until one returns an interaction. A popup or a floating window is the last one asked, so a drag inside it doesn't move what's behind it. Everyone gets asked with `evenAtEnd` at false first. A parent that's at the end of what it scrolls returns null then, so that one around it can have the drag. When nobody took it, they get asked again with true.
 
 ### Presses that close something
 

@@ -26,7 +26,7 @@ namespace Apos.Gui {
     /// A press captures its pointer. It stays pressed when the pointer leaves the component and only clicks if it's released inside.
     /// Each touch contact is captured on its own, so two components can be pressed by two fingers at the same time.
     /// A touch that moves past <see cref="IMGUI.DragThreshold"/> goes to the closest parent that wants the drag, like a stack
-    /// that scrolls that way. That cancels this press without a click, unless <see cref="KeepsDrag"/> is on.
+    /// that scrolls that way. The mouse does too when that parent uses it, like a <see cref="Pager"/>. That cancels this press without a click, unless <see cref="KeepsDrag"/> is on.
     /// </remarks>
     public class Interaction {
         /// <summary>Creates an interaction. A component keeps one for as long as it lives.</summary>
@@ -55,7 +55,7 @@ namespace Apos.Gui {
         /// <summary>Where the pressing pointer is, in UI coordinates. The component's center for the focus button.</summary>
         public Vector2 Position { get; private set; }
         /// <summary>
-        /// Where the current press started, in UI coordinates. When a parent takes over a touch, it's where the touch went past
+        /// Where the current press started, in UI coordinates. When a parent takes over a drag, it's where the pointer went past
         /// <see cref="IMGUI.DragThreshold"/>, so what it drags doesn't jump.
         /// </summary>
         public Vector2 PressPosition { get; private set; }
@@ -80,7 +80,7 @@ namespace Apos.Gui {
         /// <summary>Whether touch contacts can press the component.</summary>
         public bool UsesTouch { get; set; } = true;
         /// <summary>
-        /// Keeps a touch that turns into a drag, so a parent that scrolls can't take it over. Turn it on for a component that
+        /// Keeps a press that turns into a drag, so a parent that scrolls or swipes can't take it over. Turn it on for a component that
         /// uses drags itself, like a slider.
         /// </summary>
         public bool KeepsDrag { get; set; } = false;
@@ -118,6 +118,7 @@ namespace Apos.Gui {
             if (Source == InteractionSource.None) {
                 if (Hovered && bindings.MouseInteraction.Pressed()) {
                     Start(InteractionSource.Mouse, mouse);
+                    ui.HoldMouse(owner, this);
                 } else if (UsesTouch && bindings.UsesPointer && TryClaimTouch(ui, hit, out TouchLocation touch)) {
                     _touchId = touch.Id;
                     Start(InteractionSource.Touch, ui.ToUI(touch.Position));
@@ -204,6 +205,12 @@ namespace Apos.Gui {
             _owner = owner;
             _touchId = touchId;
             Start(InteractionSource.Touch, position);
+        }
+
+        /// <summary>Starts a press with the mouse while it was pressing something else.</summary>
+        internal void TakeMouse(IComponent owner, Vector2 position) {
+            _owner = owner;
+            Start(InteractionSource.Mouse, position);
         }
 
         private void Start(InteractionSource source, Vector2 position) {

@@ -43,7 +43,7 @@ With stacks inside other stacks, the drag goes to the one that scrolls in its di
 
 A [pager](../components/README.md#pager) takes the drags that go sideways the same way, and its [`SwipeArea`](../components/README.md#swiping-around-the-pager) lets it take the ones that start next to it too. It also gets the rest of a drag when a stack gets to its end. Let's say you have a row of cards in a page and it's 8 units too wide. A swipe scrolls those 8 units, then turns the page. If the finger comes back, the page goes back in place and then the row scrolls again.
 
-Sliders, textboxes, scrollbars and the title bars of floating windows keep their drags. A drag that no parent wants stays with the component, and it still clicks if the finger lifts inside it. The mouse isn't affected by any of this.
+Sliders, textboxes, scrollbars and the title bars of floating windows keep their drags. A drag that no parent wants stays with the component, and it still clicks if the finger lifts inside it. The mouse works the same way with a pager, while stacks only scroll with the wheel and the scrollbar.
 
 [Custom components](../custom-components/README.md#dragging) shows how a component keeps its drags, and how a parent takes one over.
 

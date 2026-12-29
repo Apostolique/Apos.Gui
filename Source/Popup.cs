@@ -87,7 +87,7 @@ namespace Apos.Gui {
             bool covers = Modal || Clip.Contains(mouse);
             if (covers) {
                 Track.MouseCondition.Consume(MouseSensor.Pointer);
-                bindings.MouseInteraction.Pressed();
+                if (bindings.MouseInteraction.Pressed() && Pointer.Source == PointerSource.Mouse) ui.HoldMouse(this, null);
                 Track.MouseCondition.Scrolled();
             }
             foreach (TouchLocation t in InputHelper.NewTouch) {
